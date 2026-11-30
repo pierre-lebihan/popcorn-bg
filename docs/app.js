@@ -307,6 +307,7 @@
     gameShelf: "cloud",
     gamePlatformFilter: "",
     xboxCloudOnly: false,
+    gamePlayers: 0,
 
     epQuery: "",
     epSeriesId: null,
@@ -991,6 +992,12 @@
     return true;
   }
 
+  const GAME_PLAYERS = [
+    [3, "👥 3 joueurs"],
+    [4, "👥 4 joueurs"],
+    [5, "👥 5+ joueurs"]
+  ];
+
   // Multijoueur : « local » = même console / même écran ; « online » = chacun sur son compte (donc aussi en cloud)
   function mpOf(g) {
     return (g && g.mp) || {};
@@ -999,6 +1006,35 @@
   function isMulti(g) {
     const mp = mpOf(g);
     return mp.local >= 2 || mp.online >= 2;
+  }
+
+  function gameMaxPlayers(g) {
+    const mp = mpOf(g);
+    return Math.max(mp.local || 0, mp.online || 0);
+  }
+
+  function matchGamePlayers(item, minPlayers) {
+    if (!minPlayers) return true;
+    const mp = mpOf(item);
+    if (state.preset === "duoLocal") return (mp.local || 0) >= minPlayers;
+    if (state.preset === "duoOnline") return (mp.online || 0) >= minPlayers;
+    if (state.preset === "coop") {
+      return (Boolean(mp.localCoop) && (mp.local || 0) >= minPlayers) ||
+        (Boolean(mp.onlineCoop) && (mp.online || 0) >= minPlayers);
+    }
+    return gameMaxPlayers(item) >= minPlayers;
+  }
+
+  function gamePlayerOptions() {
+    const list = gameSource();
+    return GAME_PLAYERS.filter(([min]) => list.some((g) => gameMaxPlayers(g) >= min));
+  }
+
+  function gamePlayerChips(includeAll) {
+    const opts = gamePlayerOptions();
+    if (!opts.length) return "";
+    return (includeAll ? chip("set-game-players", "0", "Tous", state.gamePlayers === 0) : "") +
+      opts.map(([min, lbl]) => chip("set-game-players", String(min), lbl, state.gamePlayers === min)).join("");
   }
 
   function mpRange(n) {
@@ -1146,6 +1182,8 @@
                              "press", "xboxRating", "xboxVotes", "hours"]) {
           if (cloud[field]) game[field] = cloud[field];
         }
+        if (isMulti(cloud)) game.mp = cloud.mp;
+        else if (isMulti(game)) cloud.mp = game.mp;
       }
       if (!game.score && game.storeVotes >= 20) {
         game.score = game.storeRating * 20 * game.storeVotes / (game.storeVotes + 100);
@@ -1461,6 +1499,7 @@
   function getActiveAdvancedCount() {
     let c = state.tab === "games" &&
       (state.gameShelf === "cloud" ? state.gamePlatformFilter : state.xboxCloudOnly) ? 1 : 0;
+    if (state.tab === "games" && state.gamePlayers > 0) c++;
     if (state.genre !== "all") c++;
     if (state.tab === "reading" && state.shelf === "bd" && state.bdAward !== "all") c++;
     if (state.preset !== "none") c++;
@@ -1501,6 +1540,7 @@
         if (state.preset === "duoLocal" && !(mpOf(item).local >= 2)) return false;
         if (state.preset === "duoOnline" && !(mpOf(item).online >= 2)) return false;
         if (state.preset === "coop" && !(mpOf(item).localCoop || mpOf(item).onlineCoop)) return false;
+        if (!matchGamePlayers(item, state.gamePlayers)) return false;
         // « À jouer à deux » : seulement les jeux multijoueurs (dès que l'export fournit l'info)
         if (status === "todoBoth" && other() && gameHas("multi") && !isMulti(item)) return false;
         if (qNorm && !item._search.includes(qNorm)) return false;
@@ -1783,7 +1823,15 @@
       opts.forEach(([val, lbl]) => (row2 += chip("set-status", val, esc(lbl), curStatus === val)));
       row2 += "</div>";
     }
-    elQuickChips.innerHTML = (games ? '<div class="chip-scroll">' + gameShelfChips() + "</div>" : reading ? readingShelfRow() : "") + row1 + row2;
+    const playerQuickChips = games ? gamePlayerChips(false) : "";
+    const playerRow = playerQuickChips
+      ? '<div class="chip-scroll"><span class="quick-row-label">Joueurs</span>' + playerQuickChips + "</div>"
+      : "";
+    elQuickChips.innerHTML =
+      (games ? '<div class="chip-scroll">' + gameShelfChips() + "</div>" : reading ? readingShelfRow() : "") +
+      row1 +
+      playerRow +
+      row2;
 
     if (!state.advOpen) return;
 
@@ -1816,6 +1864,11 @@
         gameShelfChips() + "</div></div>";
       advHtml += '<div class="adv-group"><div class="adv-label-row">Offre cloud et compatibilité</div><div class="chip-wrap">' +
         (state.gameShelf === "cloud" ? cloudChips() : xboxCloudChip()) + "</div></div>";
+      const playerChips = gamePlayerChips(true);
+      if (playerChips) {
+        advHtml += '<div class="adv-group"><div class="adv-label-row"><span>Nombre de joueurs</span></div><div class="chip-wrap">' +
+          playerChips + "</div></div>";
+      }
     } else if (reading) {
       advHtml += '<div class="adv-group"><div class="adv-label-row"><span>Type</span></div><div class="chip-wrap">';
       readingKinds().forEach(([val, lbl]) => (advHtml += chip("set-book-kind", val, lbl, state.bookKind === val)));
@@ -3118,14 +3171,18 @@
       const lines = [];
       if (mp.online >= 2) {
         lines.push(
-          "☁️ <strong>En ligne</strong> (" + mpRange(mp.online) + " joueurs" + (mp.onlineCoop ? ", coop" : "") + ") : chacun lance le jeu sur son compte, " +
-            "en cloud ou sur console. L'autre joueur doit aussi l'avoir (Game Pass ou achat)."
+          "☁️ <strong>En ligne</strong> (" + mpRange(mp.online) + " joueurs" + (mp.onlineCoop ? ", coop" : "") + ") : " +
+            (xboxId
+              ? "chacun lance le jeu sur son compte, en cloud ou sur console. L'autre joueur doit aussi l'avoir (Game Pass ou achat)."
+              : "chacun joue sur son propre appareil.")
         );
       }
       if (mp.local >= 2) {
         lines.push(
-          "🛋️ <strong>Même écran</strong> (" + mpRange(mp.local) + " joueurs" + (mp.localCoop ? ", coop" : "") + ") : un seul compte et plusieurs manettes. " +
-            "Pensé pour une console ou un PC : en cloud, une seule manette est en principe reconnue."
+          "🛋️ <strong>Même écran</strong> (" + mpRange(mp.local) + " joueurs" + (mp.localCoop ? ", coop" : "") + ") : " +
+            (xboxId
+              ? "un seul compte et plusieurs manettes. Pensé pour une console ou un PC : en cloud, une seule manette est en principe reconnue."
+              : "plusieurs joueurs sur le même appareil.")
         );
       }
       html +=
@@ -3371,6 +3428,7 @@
     state.providers.clear();
     state.gamePlatformFilter = "";
     state.xboxCloudOnly = false;
+    state.gamePlayers = 0;
     state.bookKind = "all";
     state.bdAward = "all";
     state.genre = "all";
@@ -3401,6 +3459,7 @@
       state.bdAward = "all";
       state.preset = "none";
       state.sort = "imdb";
+      state.gamePlayers = 0;
       state.status = defaultStatus(tab);
     }
     state.tab = tab;
@@ -3524,8 +3583,17 @@
         state.preset = "none";
         state.sort = "imdb";
         state.showAllLimit = false;
+        if (state.gamePlayers && !gamePlayerOptions().some(([min]) => min === state.gamePlayers)) {
+          state.gamePlayers = 0;
+        }
         renderAll();
         break;
+      case "set-game-players": {
+        const n = Number(val) || 0;
+        state.gamePlayers = state.gamePlayers === n ? 0 : n;
+        renderAll();
+        break;
+      }
       case "set-game-platform-filter":
         state.gamePlatformFilter = state.gamePlatformFilter === val ? "" : val;
         renderAll();

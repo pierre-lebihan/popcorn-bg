@@ -12,13 +12,18 @@ from urllib.parse import parse_qs, urljoin, urlparse
 from bs4 import BeautifulSoup
 import requests
 
-from export_games import Igdb, ROOT_DIR, UA, log, norm
+from export_games import Igdb, ROOT_DIR, UA, log, multiplayer_from_igdb, norm
 
 MARKET = "BG"
 WIKI = "https://www.pcgamingwiki.com"
 PLAY = "https://play.google.com/store/apps/details"
 APPLE = "https://itunes.apple.com"
 PUBLISHED = "https://pierre-lebihan.github.io/popcorn-bg/platform-catalog.json"
+IGDB_MP_FIELDS = (
+    "game_modes,multiplayer_modes.offlinecoop,multiplayer_modes.offlinecoopmax,"
+    "multiplayer_modes.offlinemax,multiplayer_modes.onlinecoop,multiplayer_modes.onlinecoopmax,"
+    "multiplayer_modes.onlinemax,multiplayer_modes.splitscreen"
+)
 
 
 def request(url, **params):
@@ -27,7 +32,7 @@ def request(url, **params):
     return response
 
 
-def mac_games():
+def mac_games(candidates=None):
     page = request(WIKI + "/w/api.php", action="parse", page="List_of_macOS_ARM_games",
                    prop="text", format="json").json()["parse"]["text"]["*"]
     soup = BeautifulSoup(page, "html.parser")
@@ -41,21 +46,30 @@ def mac_games():
             cells = row.find_all("td", recursive=False)
             if title and len(cells) >= 4:
                 link = urljoin(WIKI, title["href"])
-                games.append({"title": title.get_text(strip=True), "developer": cells[1].get_text(" ", strip=True),
-                              "year": cells[3].get_text(strip=True)[:4], "platforms": {"macWiki": link}})
+                title_text = title.get_text(strip=True)
+                entry = {"title": title_text, "developer": cells[1].get_text(" ", strip=True),
+                         "year": cells[3].get_text(strip=True)[:4], "platforms": {"macWiki": link}}
+                slug = (candidates or {}).get(norm(title_text), "")
+                if slug:
+                    entry["igdbSlug"] = slug
+                games.append(entry)
     return games
 
 
 def igdb_candidates():
+    empty = {"ios": {}, "android": {}, "mac": {}, "mp": {}}
     credentials = (os.getenv("TWITCH_CLIENT_ID"), os.getenv("TWITCH_CLIENT_SECRET"))
     if not all(credentials):
-        return {"ios": {}, "android": {}}
+        return empty
     client = Igdb(*credentials)
-    candidates = {"ios": {}, "android": {}}
+    candidates = {"ios": {}, "android": {}, "mac": {}, "mp": {}}
     for platform in (34, 39):  # Android, iOS
-        for g in client.q("games", "fields slug,websites.url; "
+        for g in client.q("games", f"fields slug,websites.url,{IGDB_MP_FIELDS}; "
                           f"where platforms = ({platform}) & rating_count >= 8 & websites != null; "
                           "sort total_rating desc; limit 250;"):
+            mp = multiplayer_from_igdb(g)
+            if mp:
+                candidates["mp"][g["slug"]] = mp
             for website in g.get("websites", []):
                 url = urlparse(website["url"])
                 if url.hostname == "play.google.com" and url.path == "/store/apps/details":
@@ -65,6 +79,18 @@ def igdb_candidates():
                     match = re.search(r"/id(\d+)(?:/|$)", url.path)
                     if match:
                         candidates["ios"][match[1]] = g["slug"]
+    try:
+        for g in client.q("games", f"fields name,slug,{IGDB_MP_FIELDS}; "
+                          "where platforms = (14) & rating_count >= 8; "
+                          "sort total_rating desc; limit 500;"):
+            mp = multiplayer_from_igdb(g)
+            if mp:
+                candidates["mp"][g["slug"]] = mp
+            key = norm(g.get("name", ""))
+            if key:
+                candidates["mac"].setdefault(key, g["slug"])
+    except (ValueError, OSError, KeyError, RuntimeError) as error:
+        log(f"IGDB Mac : {error}")
     return candidates
 
 
@@ -170,6 +196,8 @@ def merge(sources, curated, cloud, previous):
                 row["cloudId"] = cloud_id
             if not row.get("cover") and g.get("cover"):
                 row["cover"] = g["cover"]
+            if not row.get("mp") and g.get("mp"):
+                row["mp"] = g["mp"]
             if g.get("storeVotes", 0) > row.get("storeVotes", 0):
                 for field in ("storeRating", "storeVotes", "storeRatingLabel"):
                     row[field] = g[field]
@@ -196,9 +224,9 @@ def main():
         candidates = igdb_candidates()
     except (ValueError, OSError, KeyError, RuntimeError) as error:
         log(f"IGDB mobile : {error}")
-        candidates = {"ios": {}, "android": {}}
+        candidates = {"ios": {}, "android": {}, "mac": {}, "mp": {}}
     sources = {}
-    for key, load in (("mac", mac_games), ("ios", lambda: ios_games(candidates["ios"])),
+    for key, load in (("mac", lambda: mac_games(candidates["mac"])), ("ios", lambda: ios_games(candidates["ios"])),
                       ("android", lambda: android_games(candidates["android"]))):
         old = previous.get("sources", {}).get(key, [])
         try:
@@ -210,14 +238,22 @@ def main():
         by_link = {store_key(next(iter(g["platforms"].values()))): g for g in old}
         for game in fresh:
             link = store_key(next(iter(game["platforms"].values())))
-            if not game.get("igdbSlug") and by_link.get(link, {}).get("igdbSlug"):
-                game["igdbSlug"] = by_link[link]["igdbSlug"]
+            prev_game = by_link.get(link, {})
+            if not game.get("igdbSlug") and prev_game.get("igdbSlug"):
+                game["igdbSlug"] = prev_game["igdbSlug"]
+            if not game.get("mp") and prev_game.get("mp"):
+                game["mp"] = prev_game["mp"]
             by_link[link] = game
+        for game in by_link.values():
+            slug = game.get("igdbSlug")
+            if slug and candidates["mp"].get(slug):
+                game["mp"] = candidates["mp"][slug]
         sources[key] = list(by_link.values())
         log(f"Catalogue {key} : {len(fresh)} jeux vérifiés, {len(by_link)} au total")
     if not all(sources.values()):
         log("Une source est vide, les fiches éditoriales restent disponibles.")
     games = merge(sources, curated, cloud, previous.get("games", []))
+    log(f"👥 Plateformes multijoueur : {sum(1 for g in games if g.get('mp'))} jeux")
     args.out.write_text(json.dumps({"sources": sources, "games": games}, ensure_ascii=False, separators=(",", ":")))
 
 
