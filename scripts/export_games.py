@@ -286,6 +286,46 @@ def multiplayer_from_igdb(g: dict) -> dict:
     return mp
 
 
+def multiplayer_from_steam(cats: list[dict]) -> dict:
+    """Repli Steam (catégories appdetails) quand ni la fiche Xbox ni IGDB n'indiquent le multijoueur."""
+    ids = {int(c["id"]) for c in cats or [] if isinstance(c, dict) and str(c.get("id", "")).isdigit()}
+    mp: dict = {}
+    if ids & {24, 37, 39}:  # Shared/Split Screen, Split Screen PvP, Split Screen Co-op
+        mp["local"] = 2
+    if 39 in ids:
+        mp["localCoop"] = 1
+    if ids & {36, 38}:  # Online PvP, Online Co-op
+        mp["online"] = 2
+    if 38 in ids:
+        mp["onlineCoop"] = 1
+    if not mp and (ids & {1, 9, 49}):  # Multi-player, Co-op, PvP sans précision
+        mp["online"] = 2
+        if 9 in ids:
+            mp["onlineCoop"] = 1
+    if 27 in ids:  # Cross-Platform Multiplayer
+        mp["cross"] = 1
+    return mp
+
+
+def merge_mp(*sources: dict | None) -> dict:
+    """Combine les modes multijoueur par ordre de priorité (Xbox > IGDB > Steam).
+
+    Si une source ne déclare qu'un mode (ou seulement cross-play), complète avec la source suivante.
+    """
+    out: dict = {}
+    for src in sources:
+        if not src:
+            continue
+        for mode in ("local", "online"):
+            if not out.get(mode) and src.get(mode):
+                out[mode] = src[mode]
+            if not out.get(mode + "Coop") and src.get(mode + "Coop"):
+                out[mode + "Coop"] = 1
+        if src.get("cross"):
+            out["cross"] = 1
+    return out
+
+
 # ---------- Steam ----------
 
 EDITION_WORDS = {"standard", "edition", "definitive", "complete", "deluxe", "goty", "ultimate", "enhanced",
@@ -334,6 +374,13 @@ def steam_reviews(appid: int) -> dict:
     return {"pos": pos, "total": pos + neg}
 
 
+def steam_categories(appid: int) -> list[dict]:
+    r = http("GET", "https://store.steampowered.com/api/appdetails",
+             params={"appids": appid, "filters": "categories", "l": "english"}, retries=2, timeout=10)
+    entry = (r.json() or {}).get(str(appid)) or {}
+    return ((entry.get("data") or {}).get("categories") or []) if entry.get("success") else []
+
+
 def steamdb_rating(pos: int, total: int) -> float:
     """Note SteamDB (0-100) : le % positif tiré vers 50 % quand il y a peu d'avis."""
     if total <= 0:
@@ -360,7 +407,7 @@ class Igdb:
         v = x.get("external_game_source", x.get("category"))
         return int(v.get("id") if isinstance(v, dict) else v or 0)
 
-    def enrich(self, product_ids: list[str]) -> dict[str, dict]:
+    def enrich(self, product_ids: list[str], steam_by_pid: dict[str, int] | None = None) -> dict[str, dict]:
         """{productId: {igdb, steam, press, pressVotes, hours, mp, slug, parent}}
 
         Une édition (GOTY, Definitive, Standard…) a souvent sa propre fiche IGDB, vide : pas de note presse,
@@ -372,6 +419,28 @@ class Igdb:
             for x in self.q("external_games", f"fields game,uid,category,external_game_source; where uid = ({ids}); limit 500;"):
                 if self.src(x) == 11 and x.get("game"):
                     pid_game[x["uid"].upper()] = int(x["game"])
+        # Repli par identifiant Steam (external_game_source = 1) pour les jeux récents / Game Preview
+        # dont la fiche IGDB n'a pas encore le ProductId Microsoft Store (ex. Grounded 2).
+        steam_to_pids: dict[str, list[str]] = {}
+        for pid, appid in (steam_by_pid or {}).items():
+            if pid.upper() not in pid_game and appid:
+                steam_to_pids.setdefault(str(appid), []).append(pid.upper())
+        steam_uids = list(steam_to_pids)
+        matched_by_steam = 0
+        for i in range(0, len(steam_uids), 200):
+            ids = ",".join(f'"{u}"' for u in steam_uids[i:i + 200])
+            try:
+                rows = self.q("external_games", f"fields game,uid,category,external_game_source; where uid = ({ids}) & external_game_source = 1; limit 500;")
+            except Exception:  # noqa: BLE001
+                rows = self.q("external_games", f"fields game,uid,category,external_game_source; where uid = ({ids}); limit 500;")
+            for x in rows:
+                if self.src(x) == 1 and x.get("game"):
+                    for pid in steam_to_pids.get(str(x.get("uid", "")), ()):
+                        if pid not in pid_game:
+                            pid_game[pid] = int(x["game"])
+                            matched_by_steam += 1
+        if matched_by_steam:
+            log(f"  IGDB : +{matched_by_steam} jeux reconnus via leur fiche Steam")
         own = sorted(set(pid_game.values()))
         parent: dict[int, int] = {}
         for i in range(0, len(own), 200):
@@ -631,7 +700,8 @@ def main() -> None:
     cid, secret = os.environ.get("TWITCH_CLIENT_ID", "").strip(), os.environ.get("TWITCH_CLIENT_SECRET", "").strip()
     if cid and secret:
         try:
-            igdb = Igdb(cid, secret).enrich([g["pid"] for g in games])
+            steam_by_pid = {g["pid"]: int((prev_by_id.get(g["pid"]) or {}).get("steam", {}).get("appid") or 0) for g in games}
+            igdb = Igdb(cid, secret).enrich([g["pid"] for g in games], steam_by_pid=steam_by_pid)
             log(f"🎮 IGDB : {len(igdb)} jeux reconnus, {sum(1 for x in igdb.values() if x.get('hours'))} avec durée")
         except Exception as e:  # noqa: BLE001
             log(f"  ⚠️ IGDB : {e}")
@@ -654,14 +724,14 @@ def main() -> None:
     if args.max_minutes:
         deadline = min(deadline, started + args.max_minutes * 60)
     log(f"🎮 Steam : {max(0, int(deadline - time.time()))} s de collecte disponibles")
-    steam_calls = steam_found = steam_fail = 0
+    steam_calls = steam_found = steam_fail = steam_cat_calls = steam_cat_fail = 0
     out = []
     for g in games:
         pid = g["pid"]
         m = meta_from_display(disp.get(pid))
         old = prev_by_id.get(pid) or {}
         ig = igdb.get(pid, {})
-        st = old.get("steam") or {}
+        st = dict(old.get("steam") or {})
         # Un jeu trouvé sur Steam mais sans compteurs d'avis (SteamSpy en échec) n'est jamais « à jour » :
         # avant, la date était posée avant l'appel qui échouait et le jeu restait 7 jours sans avis.
         fresh = st.get("at") and (st.get("appid") is not None) and (not st.get("appid") or "pos" in st) and (
@@ -678,12 +748,26 @@ def main() -> None:
                     time.sleep(1.0)  # SteamSpy : 1 requête / s
                     new_st.update(steam_reviews(appid))
                     steam_calls += 1
+                    if st.get("appid") == appid and "mp" in st:
+                        new_st["mp"] = st["mp"]
                 st = new_st  # mis en cache seulement si tout a réussi
                 time.sleep(0.5)
                 steam_fail = 0
             except Exception as e:  # noqa: BLE001
                 steam_fail += 1  # 15 échecs d'affilée : Steam bloqué pour ce soir, on réessaiera demain
                 log(f"  ⚠️ Steam {g['titleEn']!r}: {str(e)[:120]}")
+        mp = merge_mp(m.get("mp"), ig.get("mp"))
+        if not (mp.get("local") or mp.get("online")) and st.get("appid"):
+            if "mp" not in st and steam_cat_calls < 80 and steam_cat_fail < 10 and time.time() < deadline:
+                try:
+                    st["mp"] = multiplayer_from_steam(steam_categories(int(st["appid"])))
+                    steam_cat_calls += 1
+                    steam_cat_fail = 0
+                    time.sleep(0.5)
+                except Exception as e:  # noqa: BLE001
+                    steam_cat_fail += 1
+                    log(f"  ⚠️ Steam catégories {g['titleEn']!r}: {str(e)[:120]}")
+            mp = merge_mp(mp, st.get("mp"))
         if st.get("appid"):
             steam_found += 1
         sdb = steamdb_rating(st.get("pos", 0), st.get("total", 0)) if st.get("total", 0) >= 20 else 0
@@ -713,7 +797,7 @@ def main() -> None:
             "pressVotes": ig.get("pressVotes", 0),
             "igdbParent": ig.get("parent", ""),
             "hours": ig.get("hours", 0),
-            "mp": m.get("mp") or ig.get("mp") or {},
+            "mp": mp,
             "igdbSlug": ig.get("slug", ""),
             "xboxRating": m.get("xboxRating", 0),
             "xboxVotes": m.get("xboxVotes", 0),
