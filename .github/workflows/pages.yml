@@ -36,41 +36,47 @@ env:
   PAGES_BASE: "https://pierre-lebihan.github.io/popcorn-bg"
 
 jobs:
-  build-and-deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  # ---------------------------------------------------------------------------
+  # 1. Planification : décide quels catalogues régénérer selon l'événement
+  #    - schedule / workflow_dispatch(all) → tout en parallèle
+  #    - push → uniquement les catalogues dont le script/référentiel a changé
+  #      (ou ceux pas encore publiés sur GitHub Pages)
+  # ---------------------------------------------------------------------------
+  plan:
     runs-on: ubuntu-latest
+    outputs:
+      tmdb: ${{ steps.plan.outputs.tmdb }}
+      books: ${{ steps.plan.outputs.books }}
+      bd: ${{ steps.plan.outputs.bd }}
+      novels: ${{ steps.plan.outputs.novels }}
+      games: ${{ steps.plan.outputs.games }}
+      platforms: ${{ steps.plan.outputs.platforms }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 20
 
-      - name: Check TMDB secrets
-        id: check_secrets
+      - name: Calculer les exports à lancer
+        id: plan
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           TMDB_SESSION_ID: ${{ secrets.TMDB_SESSION_ID }}
         run: |
-          if [ -n "$TMDB_API_KEY" ] && [ -n "$TMDB_SESSION_ID" ]; then
-            echo "enabled=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "enabled=false" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Plan catalogue rebuilds
-        id: plan
-        run: |
           EVENT="${{ github.event_name }}"
           SCOPE="${{ inputs.scope || 'all' }}"
+          tmdb_enabled=false
+          if [ -n "$TMDB_API_KEY" ] && [ -n "$TMDB_SESSION_ID" ]; then
+            tmdb_enabled=true
+          fi
+
           tmdb=false; books=false; bd=false; novels=false; games=false; platforms=false
 
           if [ "$EVENT" = "schedule" ] || { [ "$EVENT" = "workflow_dispatch" ] && [ "$SCOPE" = "all" ]; }; then
-            tmdb=true; books=true; bd=true; novels=true; games=true; platforms=true
+            tmdb=$tmdb_enabled; books=true; bd=true; novels=true; games=true; platforms=true
           elif [ "$EVENT" = "workflow_dispatch" ]; then
             case "$SCOPE" in
-              tmdb) tmdb=true ;;
+              tmdb) tmdb=$tmdb_enabled ;;
               books) books=true ;;
               bd) bd=true ;;
               novels) novels=true ;;
@@ -78,8 +84,6 @@ jobs:
               platforms) platforms=true ;;
             esac
           else
-            # Sur push : on ne relance que les exports dont le script / référentiel a changé.
-            # Les autres catalogues sont repris en 1 seconde depuis GitHub Pages.
             BEFORE="${{ github.event.before }}"
             if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
               CHANGED=$(git diff --name-only "$BEFORE" "${{ github.sha }}")
@@ -88,12 +92,19 @@ jobs:
             fi
             echo "Fichiers modifiés :"
             echo "$CHANGED"
-            echo "$CHANGED" | grep -qE '^scripts/(tmdb_top50|export_web)\.py$' && tmdb=true || true
+            if [ "$tmdb_enabled" = "true" ] && echo "$CHANGED" | grep -qE '^scripts/(tmdb_top50|export_web)\.py$'; then tmdb=true; fi
             echo "$CHANGED" | grep -qE '^scripts/export_books\.py$' && books=true || true
             echo "$CHANGED" | grep -qE '^(scripts/export_bd\.py|data/bd_referentiel\.json)$' && bd=true || true
             echo "$CHANGED" | grep -qE '^(scripts/export_novels\.py|data/novels_referentiel\.json)$' && novels=true || true
             echo "$CHANGED" | grep -qE '^scripts/export_games\.py$' && games=true || true
             echo "$CHANGED" | grep -qE '^(scripts/export_(steam_mac|platform_games)\.py|docs/platform-games\.json)$' && platforms=true || true
+
+            # Si un JSON n'existe pas encore en prod sur Pages, on le génère automatiquement
+            curl -fsI "$PAGES_BASE/books.json" >/dev/null 2>&1 || books=true
+            curl -fsI "$PAGES_BASE/bd.json" >/dev/null 2>&1 || bd=true
+            curl -fsI "$PAGES_BASE/novels.json" >/dev/null 2>&1 || novels=true
+            curl -fsI "$PAGES_BASE/games.json" >/dev/null 2>&1 || games=true
+            curl -fsI "$PAGES_BASE/platform-catalog.json" >/dev/null 2>&1 || platforms=true
           fi
 
           for k in tmdb books bd novels games platforms; do
@@ -101,130 +112,228 @@ jobs:
             echo "  $k=${!k}"
           done
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
+  # ---------------------------------------------------------------------------
+  # 2. Jobs d'export indépendants et parallélisés (relançables individuellement)
+  # ---------------------------------------------------------------------------
+  export-video:
+    needs: plan
+    if: ${{ needs.plan.outputs.tmdb == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      - name: Cache IMDb, TMDB & Lecture datasets
+      - name: Cache IMDb & TMDB
         uses: actions/cache@v4
         with:
           path: .cache
           key: tmdb-imdb-cache-${{ runner.os }}-${{ github.run_id }}
           restore-keys: |
             tmdb-imdb-cache-${{ runner.os }}-
-
-      - name: Install Python dependencies
-        if: >-
-          steps.plan.outputs.tmdb == 'true' ||
-          steps.plan.outputs.books == 'true' ||
-          steps.plan.outputs.bd == 'true' ||
-          steps.plan.outputs.novels == 'true' ||
-          steps.plan.outputs.games == 'true' ||
-          steps.plan.outputs.platforms == 'true'
-        run: pip install -r requirements.txt
-
-      - name: Films & séries (TMDB + IMDb)
-        if: steps.check_secrets.outputs.enabled == 'true'
+      - run: pip install -q -r requirements.txt
+      - name: Export data.json (TMDB + IMDb)
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           TMDB_SESSION_ID: ${{ secrets.TMDB_SESSION_ID }}
           TMDB_WATCH_REGION: ${{ vars.TMDB_WATCH_REGION || 'BG' }}
           TMDB_WATCH_PROVIDER_IDS: ${{ vars.TMDB_WATCH_PROVIDER_IDS || '8,119,350' }}
-        run: |
-          if [ "${{ steps.plan.outputs.tmdb }}" = "true" ]; then
-            python scripts/export_web.py --out docs/data.json
-          else
-            echo "⏩ Réutilisation de data.json déjà publié"
-            curl -fsS -o docs/data.json "$PAGES_BASE/data.json" || true
-          fi
+        run: python -u scripts/export_web.py --out out/data.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cat-video
+          path: out/data.json
+          retention-days: 1
 
-      - name: Mangas & webtoons (AniList)
-        continue-on-error: true
-        run: |
-          if [ "${{ steps.plan.outputs.books }}" != "true" ] && curl -fsS --remove-on-error -o docs/books.json "$PAGES_BASE/books.json"; then
-            echo "⏩ Réutilisation de books.json déjà publié"
-          else
-            pip install -q -r requirements.txt
-            python scripts/export_books.py --out docs/books.json || curl -fsS --remove-on-error -o docs/books.json "$PAGES_BASE/books.json" || true
-          fi
+  export-manga:
+    needs: plan
+    if: ${{ needs.plan.outputs.books == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - name: Export books.json (AniList)
+        run: python -u scripts/export_books.py --out out/books.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cat-manga
+          path: out/books.json
+          retention-days: 1
 
-      - name: BD & comics (référentiel + Hardcover)
-        continue-on-error: true
+  export-bd:
+    needs: plan
+    if: ${{ needs.plan.outputs.bd == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - name: Export bd.json (référentiel + Hardcover)
         env:
           HARDCOVER_TOKEN: ${{ secrets.HARDCOVER_TOKEN }}
-        run: |
-          if [ "${{ steps.plan.outputs.bd }}" != "true" ] && curl -fsS --remove-on-error -o docs/bd.json "$PAGES_BASE/bd.json"; then
-            echo "⏩ Réutilisation de bd.json déjà publié"
-          else
-            pip install -q -r requirements.txt
-            python scripts/export_bd.py --out docs/bd.json || curl -fsS --remove-on-error -o docs/bd.json "$PAGES_BASE/bd.json" || true
-          fi
+        run: python -u scripts/export_bd.py --out out/bd.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cat-bd
+          path: out/bd.json
+          retention-days: 1
 
-      - name: Romans & Essais (référentiel FR + Hardcover + Wikipédia FR)
-        continue-on-error: true
-        timeout-minutes: 15
+  export-novels:
+    # Attend export-bd s'il tourne pour partager proprement la limite Hardcover (60 req/min),
+    # tout en restant un job indépendant relançable seul.
+    needs: [plan, export-bd]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.novels == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Cache Wikipédia FR & Open Library
+        uses: actions/cache@v4
+        with:
+          path: .cache/novels_enrich.json
+          key: novels-enrich-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: |
+            novels-enrich-${{ runner.os }}-
+      - run: pip install -q -r requirements.txt
+      - name: Export novels.json (référentiel FR + Hardcover + Wikipédia FR)
         env:
           HARDCOVER_TOKEN: ${{ secrets.HARDCOVER_TOKEN }}
-        run: |
-          if [ "${{ steps.plan.outputs.novels }}" != "true" ] && curl -fsS --remove-on-error -o docs/novels.json "$PAGES_BASE/novels.json"; then
-            echo "⏩ Réutilisation de novels.json déjà publié"
-          else
-            pip install -q -r requirements.txt
-            python -u scripts/export_novels.py --out docs/novels.json || curl -fsS --remove-on-error -o docs/novels.json "$PAGES_BASE/novels.json" || true
-          fi
+        run: python -u scripts/export_novels.py --out out/novels.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cat-novels
+          path: out/novels.json
+          retention-days: 1
 
-      - name: Game Pass cloud (catalogue Xbox + avis Steam + IGDB optionnel)
-        continue-on-error: true
-        timeout-minutes: 32
+  export-games:
+    needs: plan
+    if: ${{ needs.plan.outputs.games == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 32
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - name: Export games.json (Xbox Cloud + Steam + IGDB)
         env:
           GAMEPASS_MARKET: ${{ vars.GAMEPASS_MARKET || 'PL' }}
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
-        run: |
-          if [ "${{ steps.plan.outputs.games }}" != "true" ] && curl -fsS --remove-on-error -o docs/games.json "$PAGES_BASE/games.json"; then
-            echo "⏩ Réutilisation de games.json déjà publié"
-          else
-            pip install -q -r requirements.txt
-            STEAM_BUDGET_MIN=20 EXPORT_MAX_MIN=25 timeout 29m python -u scripts/export_games.py --out docs/games.json || curl -fsS --remove-on-error -o docs/games.json "$PAGES_BASE/games.json" || true
-          fi
+        run: STEAM_BUDGET_MIN=20 EXPORT_MAX_MIN=25 timeout 29m python -u scripts/export_games.py --out out/games.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cat-games
+          path: out/games.json
+          retention-days: 1
 
+  export-platforms:
+    needs: plan
+    if: ${{ needs.plan.outputs.platforms == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
       - name: Compatibilité Apple Silicon sur Steam
         continue-on-error: true
         timeout-minutes: 4
-        run: |
-          if [ "${{ steps.plan.outputs.platforms }}" != "true" ] && curl -fsS --remove-on-error -o docs/steam-mac.json "$PAGES_BASE/steam-mac.json"; then
-            echo "⏩ Réutilisation de steam-mac.json déjà publié"
-          else
-            pip install -q -r requirements.txt
-            python scripts/export_steam_mac.py || curl -fsS --remove-on-error -o docs/steam-mac.json "$PAGES_BASE/steam-mac.json" || true
-          fi
-
+        run: python -u scripts/export_steam_mac.py
       - name: Catalogues Mac et mobiles
         continue-on-error: true
         timeout-minutes: 7
         env:
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
+        run: timeout 6m python -u scripts/export_platform_games.py
+      - name: Préparer les fichiers générés
         run: |
-          if [ "${{ steps.plan.outputs.platforms }}" != "true" ] && curl -fsS --remove-on-error -o docs/platform-catalog.json "$PAGES_BASE/platform-catalog.json"; then
-            echo "⏩ Réutilisation de platform-catalog.json déjà publié"
-          else
-            pip install -q -r requirements.txt
-            timeout 6m python scripts/export_platform_games.py || curl -fsS --remove-on-error -o docs/platform-catalog.json "$PAGES_BASE/platform-catalog.json" || true
-          fi
+          mkdir -p out
+          [ -s docs/steam-mac.json ] && cp docs/steam-mac.json out/ || true
+          [ -s docs/platform-catalog.json ] && cp docs/platform-catalog.json out/ || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: cat-platforms
+          path: out/
+          if-no-files-found: ignore
+          retention-days: 1
+
+  # ---------------------------------------------------------------------------
+  # 3. Assemblage du site & upload de l'artefact github-pages
+  #    Récupère les JSON générés par les jobs ci-dessus + réutilise en 1 s
+  #    ceux déjà publiés sur Pages pour tout catalogue non relancé (ou en erreur).
+  # ---------------------------------------------------------------------------
+  assemble:
+    needs: [plan, export-video, export-manga, export-bd, export-novels, export-games, export-platforms]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Télécharger les catalogues fraîchement générés
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          pattern: cat-*
+          merge-multiple: true
+          path: _artifacts
+
+      - name: Assembler docs/ (nouveaux artefacts + secours GitHub Pages)
+        run: |
+          mkdir -p _artifacts
+          for f in data.json books.json bd.json novels.json games.json steam-mac.json platform-catalog.json; do
+            if [ -s "_artifacts/$f" ]; then
+              cp "_artifacts/$f" "docs/$f"
+              echo "✅ Nouveau : $f ($(du -h "docs/$f" | cut -f1))"
+            elif curl -fsS --remove-on-error -o "docs/$f.tmp" "$PAGES_BASE/$f" && [ -s "docs/$f.tmp" ]; then
+              mv "docs/$f.tmp" "docs/$f"
+              echo "⏩ Réutilisé depuis Pages : $f ($(du -h "docs/$f" | cut -f1))"
+            else
+              rm -f "docs/$f.tmp"
+              if [ -s "docs/$f" ]; then
+                echo "⚠️ Conservé depuis git : $f"
+              else
+                echo "⚠️ Absent : $f"
+              fi
+            fi
+          done
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      - name: Upload artifact
+      - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: ./docs
 
-      - name: Attendre la propagation de l'artefact Pages
-        run: sleep 8
-
+  # ---------------------------------------------------------------------------
+  # 4. Déploiement isolé : évite la race condition « Found 0 artifact(s) »
+  #    et permet de relancer uniquement cette étape en 15 s si GitHub Pages flanche.
+  # ---------------------------------------------------------------------------
+  deploy:
+    needs: assemble
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
