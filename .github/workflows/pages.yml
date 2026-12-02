@@ -87,6 +87,15 @@ jobs:
           pip install -r requirements.txt
           python scripts/export_bd.py --out docs/bd.json
 
+      - name: Export Romans & Essais (référentiel FR + Hardcover + Wikipédia FR)
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          HARDCOVER_TOKEN: ${{ secrets.HARDCOVER_TOKEN }}
+        run: |
+          pip install -r requirements.txt
+          python -u scripts/export_novels.py --out docs/novels.json || curl -fsS -o docs/novels.json https://pierre-lebihan.github.io/popcorn-bg/novels.json || true
+
       - name: Export Game Pass cloud (catalogue Xbox + avis Steam + IGDB optionnel)
         # Endpoints publics Microsoft et Steam, sans clé. En cas d'échec, l'app garde l'ancien games.json :
         # on repart de la version publiée pour ne pas publier un onglet vide.

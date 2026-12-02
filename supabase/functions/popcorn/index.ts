@@ -9,6 +9,7 @@
 // - Section Lecture : les mangas / webtoons lus sont lus et écrits sur le compte AniList de chacun
 //   (jeton OAuth AniList stocké dans public.popcorn_user_state, relié en 1 clic depuis l'app).
 // - Section Lecture : les BD & comics lus sont stockés dans public.popcorn_user_state (colonne bd).
+// - Section Lecture : les romans & essais lus sont stockés dans public.popcorn_user_state (colonne novels).
 // - Section Jeux : les jeux Game Pass joués / en cours / masqués sont stockés dans popcorn_user_state (colonne games).
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
@@ -212,7 +213,7 @@ async function fetchAllPages(path: string, sessionId: string): Promise<any[]> {
 async function getDbUserState(u: HouseholdMember) {
   const { data } = await adminSb
     .from("popcorn_user_state")
-    .select("movies, locked_tv, episodes, hidden_movies, bd, games")
+    .select("movies, locked_tv, episodes, hidden_movies, bd, novels, games")
     .eq("email", u.email)
     .maybeSingle();
 
@@ -225,6 +226,7 @@ async function getDbUserState(u: HouseholdMember) {
     lockedTv: (data?.locked_tv ?? []) as number[],
     episodes: (data?.episodes ?? {}) as Record<string, [number, number, number][]>,
     bd: (data?.bd ?? {}) as BdState,
+    novels: (data?.novels ?? {}) as NovelState,
     games: (data?.games ?? {}) as GameState,
   };
 }
@@ -272,10 +274,16 @@ async function getUserState(u: HouseholdMember) {
   await saveDbUserState(u, res);
   const { data: hid } = await adminSb
     .from("popcorn_user_state")
-    .select("hidden_movies, bd, games")
+    .select("hidden_movies, bd, novels, games")
     .eq("email", u.email)
     .maybeSingle();
-  return { ...res, hiddenMovies: (hid?.hidden_movies ?? []) as number[], bd: (hid?.bd ?? {}) as BdState, games: (hid?.games ?? {}) as GameState };
+  return {
+    ...res,
+    hiddenMovies: (hid?.hidden_movies ?? []) as number[],
+    bd: (hid?.bd ?? {}) as BdState,
+    novels: (hid?.novels ?? {}) as NovelState,
+    games: (hid?.games ?? {}) as GameState,
+  };
 }
 
 const rate = (path: string, sid: string, value: number) =>
@@ -630,6 +638,22 @@ async function setBd(u: HouseholdMember, id: string, status: string | null, volu
     .upsert({ email: u.email, name: u.name, bd, updated_at: new Date().toISOString() }, { onConflict: "email" });
 }
 
+// ---------- Romans & essais (lectures stockées dans Supabase) ----------
+
+// { id: [statut, dernière page lue] }
+type NovelState = Record<string, [string, number]>;
+const NOVEL_STATUSES = new Set(["read", "reading", "hidden"]);
+
+async function setNovel(u: HouseholdMember, id: string, status: string | null, page: number) {
+  const { data } = await adminSb.from("popcorn_user_state").select("novels").eq("email", u.email).maybeSingle();
+  const novels: NovelState = { ...((data?.novels ?? {}) as NovelState) };
+  if (status) novels[id] = [status, page];
+  else delete novels[id];
+  await adminSb
+    .from("popcorn_user_state")
+    .upsert({ email: u.email, name: u.name, novels, updated_at: new Date().toISOString() }, { onConflict: "email" });
+}
+
 // ---------- Jeux Game Pass (stockés dans Supabase) ----------
 
 // { productId: statut }
@@ -749,6 +773,18 @@ Deno.serve(async (req) => {
         .filter((x: number) => Number.isInteger(x) && x >= 0 && x < 500)
         .slice(0, 500);
       await setBd(me, id, status, volume, [...new Set<number>(albums)].sort((a, b) => a - b));
+      const state = await getDbUserState(me);
+      return json(req, { ok: true, user: { ...state, anilistLinked: Boolean(me.anilistToken && me.anilistUserId) } });
+    }
+
+    // 2d-bis. Lecture : marquer un roman / essai (lu, en cours à la page N, masqué, ou rien)
+    if (payload.action === "set_novel") {
+      const id = String(payload.id ?? "");
+      if (!/^[a-z0-9-]{1,100}$/.test(id)) throw new HttpError(400, "id invalide");
+      const status = payload.status ? String(payload.status) : null;
+      if (status && !NOVEL_STATUSES.has(status)) throw new HttpError(400, "statut invalide");
+      const page = Math.max(0, Math.min(9999, Math.floor(Number(payload.page ?? 0)) || 0));
+      await setNovel(me, id, status, page);
       const state = await getDbUserState(me);
       return json(req, { ok: true, user: { ...state, anilistLinked: Boolean(me.anilistToken && me.anilistUserId) } });
     }

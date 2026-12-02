@@ -41,6 +41,7 @@
   let DATA = { movies: [], series: [], providers: [], region: "BG", generatedAt: "" };
   let BOOKS = { manga: [], generatedAt: "" };
   let BD = { bd: [], sources: {}, generatedAt: "", referentialUpdatedAt: "" };
+  let NOVELS = { novels: [], categories: {}, generatedAt: "", referentialUpdatedAt: "" };
   let GAMES = { games: [], generatedAt: "", market: "PL" };
   const ITEM_MAP = new Map();
 
@@ -68,6 +69,8 @@
     const keepManga = !raw.manga && prev;
     const bd = new Map();
     if (raw.bd) Object.entries(raw.bd).forEach(([k, v]) => bd.set(String(k), v));
+    const novels = new Map();
+    if (raw.novels) Object.entries(raw.novels).forEach(([k, v]) => novels.set(String(k), v));
     const games = new Map();
     if (raw.games) Object.entries(raw.games).forEach(([k, v]) => games.set(String(k), v));
     return {
@@ -83,6 +86,7 @@
       anilistError: keepManga ? prev.anilistError : raw.anilistError || "",
       manga: keepManga ? prev.manga : manga, // Map<mediaId, [statut, tome]>
       bd: !raw.bd && prev ? prev.bd : bd, // Map<id référentiel, [statut, tome, albums lus]>
+      novels: !raw.novels && prev ? prev.novels : novels, // Map<id roman, [statut, page]>
       games: !raw.games && prev ? prev.games : games // Map<productId Xbox, "played"|"playing"|"hidden">
     };
   }
@@ -102,6 +106,7 @@
       anilistName: u.anilistName || "",
       manga: Object.fromEntries(u.manga || new Map()),
       bd: Object.fromEntries(u.bd || new Map()),
+      novels: Object.fromEntries(u.novels || new Map()),
       games: Object.fromEntries(u.games || new Map())
     };
   }
@@ -216,8 +221,15 @@
     return (user && user.bd && user.bd.get(item.id)) || null;
   }
 
+  // Romans & essais : [statut, dernière page lue] ou null
+  function novelEntry(user, item) {
+    return (user && user.novels && user.novels.get(item.id)) || null;
+  }
+
   function readEntry(user, item) {
-    return item.type === "bd" ? bdEntry(user, item) : mangaEntry(user, item);
+    if (item.type === "bd") return bdEntry(user, item);
+    if (item.type === "novel") return novelEntry(user, item);
+    return mangaEntry(user, item);
   }
 
   // Jeux : "played" | "playing" | "hidden" ou null
@@ -238,7 +250,7 @@
       if (!g) return "unwatched";
       return g === "played" ? "watched" : g === "hidden" ? "locked" : "catchup";
     }
-    if (item.type === "manga" || item.type === "bd") {
+    if (item.type === "manga" || item.type === "bd" || item.type === "novel") {
       const e = readEntry(user, item);
       if (!e) return "unwatched";
       if (e[0] === "read") return "watched";
@@ -427,10 +439,22 @@
       ITEM_MAP.set(item._key, item);
       return;
     }
-    if (item.type === "manga" || item.type === "bd") {
+    if (item.type === "manga" || item.type === "bd" || item.type === "novel") {
       const citeTxt = (item.cites || []).map((c) => citeLabel(c)).join(" ");
+      const awardTxt = (item.awards || []).join(" ");
+      const catInfo = item.type === "novel" ? NOVEL_CAT_MAP[item.category] : null;
       item._search = norm(
-        [item.title, item.alt, item.authors, item.year, (item.genres || []).join(" "), citeTxt, item.overview].join(" ")
+        [
+          item.title,
+          item.alt,
+          item.authors,
+          item.year,
+          catInfo ? catInfo.label : "",
+          (item.genres || []).join(" "),
+          citeTxt,
+          awardTxt,
+          item.overview
+        ].join(" ")
       );
       ITEM_MAP.set(item._key, item);
       return;
@@ -727,14 +751,49 @@
   }
 
   // Onglet Lecture : configuration du classement affiché
+  const NOVEL_CATS = [
+    ["litterature", "Littérature", "Littérature & Classiques", "✒️", "fiction"],
+    ["historique", "Historique", "Roman historique", "🏰", "fiction"],
+    ["sff", "SF & Fantasy", "SF & Fantasy", "🚀", "fiction"],
+    ["polar", "Polar", "Polar & Thriller", "🕵️", "fiction"],
+    ["philo", "Philosophie", "Philosophie", "🦉", "nonfiction"],
+    ["devperso", "Dev perso", "Dev perso & Psycho", "🌱", "nonfiction"],
+    ["histoire", "Histoire & Bio", "Histoire & Biographies", "🌍", "nonfiction"],
+    ["sciences", "Sciences", "Sciences & Société", "🔬", "nonfiction"]
+  ];
+  const NOVEL_CAT_MAP = Object.fromEntries(
+    NOVEL_CATS.map(([id, short, label, emoji, kind]) => [id, { id, short, label, emoji, kind }])
+  );
+
+  function fmtYear(y) {
+    if (y === null || y === undefined || y === "") return "";
+    const n = Number(y);
+    if (!isNaN(n) && n < 0) return Math.abs(n) + " av. J.-C.";
+    return String(y);
+  }
+
+  function novelCatLabel(item) {
+    const c = NOVEL_CAT_MAP[item.category];
+    if (c) return c.emoji + " " + c.short;
+    return item.kind === "nonfiction" ? "🧠 Essai" : "📖 Roman";
+  }
+
+  function novelCatEmoji(item) {
+    const c = NOVEL_CAT_MAP[item.category];
+    return c ? c.emoji : "📖";
+  }
+
   function readingSource() {
-    return state.shelf === "bd" ? BD.bd || [] : BOOKS.manga || [];
+    if (state.shelf === "bd") return BD.bd || [];
+    if (state.shelf === "novels") return NOVELS.novels || [];
+    return BOOKS.manga || [];
   }
   function readingShelfRow() {
     return (
       '<div class="chip-scroll">' +
-      chip("set-shelf", "manga", "🇯🇵 Mangas &amp; webtoons", state.shelf !== "bd") +
+      chip("set-shelf", "manga", "🇯🇵 Mangas &amp; webtoons", state.shelf === "manga") +
       chip("set-shelf", "bd", "🇪🇺 BD &amp; comics", state.shelf === "bd") +
+      chip("set-shelf", "novels", "📖 Romans &amp; Essais", state.shelf === "novels") +
       "</div>"
     );
   }
@@ -744,6 +803,14 @@
         ["all", "📚 Tous"],
         ["bd", "🇪🇺 BD franco-belge"],
         ["comics", "🇺🇸 Comics & romans graphiques"]
+      ];
+    }
+    if (state.shelf === "novels") {
+      return [
+        ["all", "📚 Tous"],
+        ["fiction", "📖 Romans"],
+        ["nonfiction", "🧠 Essais & Savoir"],
+        ...NOVEL_CATS.map(([id, short, , emoji]) => [id, emoji + " " + short])
       ];
     }
     return [
@@ -760,6 +827,15 @@
         ["hc", "⭐ Note Hardcover"],
         ["votes", "🔥 Nombre de notes"],
         ["volumes", "⚡ Plus courts (tomes)"],
+        ["year", "📅 Plus récents"],
+        ["year_asc", "🏛️ Plus anciens"]
+      ];
+    }
+    if (state.shelf === "novels") {
+      return [
+        ["imdb", "⭐ Note Hardcover"],
+        ["votes", "🔥 Popularité (votes)"],
+        ["pages", "⚡ Plus courts (pages)"],
         ["year", "📅 Plus récents"],
         ["year_asc", "🏛️ Plus anciens"]
       ];
@@ -785,6 +861,18 @@
         ["series", "📚 Séries à suivre"],
         ["recent", "🆕 Depuis 2015"],
         ["classic_era", "🏛️ Avant 2000"]
+      ];
+    }
+    if (state.shelf === "novels") {
+      return [
+        ["none", "Tous"],
+        ["masterpiece", "⭐ Chefs-d'œuvre (4.3+)"],
+        ["prized", "🏆 Primés (Goncourt, Pulitzer…)"],
+        ["short", "⚡ Courts (≤ 250 p.)"],
+        ["long", "🧱 Pavés (500+ p.)"],
+        ["fr", "🇫🇷 Auteurs francophones"],
+        ["recent", "🆕 Depuis 2015"],
+        ["classic_era", "🏛️ Classiques (< 1980)"]
       ];
     }
     return [
@@ -836,6 +924,9 @@
     if (!e) return "";
     if (e[0] === "read") return "✅ Lu";
     if (e[0] === "hidden") return "🙈 Masqué";
+    if (item.type === "novel") {
+      return "📖 " + (e[1] ? "p. " + e[1] + (item.pages ? "/" + item.pages : "") : "En cours");
+    }
     if (item.type === "bd" && item.mode === "albums") {
       const n = (e[2] || []).length;
       return "📖 " + n + (bdAlbumCount(item) ? "/" + bdAlbumCount(item) : "") + " album" + (n > 1 ? "s" : "");
@@ -1121,6 +1212,14 @@
       BD = { bd: [], sources: {}, generatedAt: "", referentialUpdatedAt: "" };
     }
     (BD.bd || []).forEach(prepareItem);
+    try {
+      const res = await fetch("./novels.json?t=" + Date.now(), { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      NOVELS = await res.json();
+    } catch (_) {
+      NOVELS = { novels: [], categories: {}, generatedAt: "", referentialUpdatedAt: "" };
+    }
+    (NOVELS.novels || []).forEach(prepareItem);
     try {
       const res = await fetch("./games.json?t=" + Date.now(), { cache: "no-store" });
       if (!res.ok) throw new Error("HTTP " + res.status);
@@ -1514,6 +1613,7 @@
     const games = tab === "games";
     const source = games ? gameSource() : reading ? readingSource() : tab === "movies" ? DATA.movies : DATA.series;
     const bdShelf = reading && state.shelf === "bd";
+    const novelShelf = reading && state.shelf === "novels";
     const qNorm = norm(state.q.trim());
     const validStatuses = statusOptions(tab).map((o) => o[0]);
     const status = validStatuses.includes(state.status) ? state.status : validStatuses[0];
@@ -1564,6 +1664,24 @@
         if (qNorm && !item._search.includes(qNorm)) return false;
         return true;
       }
+      if (novelShelf) {
+        if (state.bookKind !== "all") {
+          if (state.bookKind === "fiction" || state.bookKind === "nonfiction") {
+            if (item.kind !== state.bookKind) return false;
+          } else if (item.category !== state.bookKind) {
+            return false;
+          }
+        }
+        if (state.preset === "masterpiece" && (item.hcRating || 0) < 4.3) return false;
+        if (state.preset === "prized" && !(item.awards && item.awards.length)) return false;
+        if (state.preset === "short" && !(item.pages > 0 && item.pages <= 250)) return false;
+        if (state.preset === "long" && (item.pages || 0) < 500) return false;
+        if (state.preset === "fr" && !item.fr) return false;
+        if (state.preset === "recent" && !(item.year !== "" && Number(item.year) >= 2015)) return false;
+        if (state.preset === "classic_era" && !(item.year !== "" && Number(item.year) < 1980)) return false;
+        if (qNorm && !item._search.includes(qNorm)) return false;
+        return true;
+      }
       if (reading) {
         if (state.bookKind !== "all") {
           const isManhua = item.country === "CN" || item.country === "TW";
@@ -1609,8 +1727,17 @@
 
     filtered.sort((a, b) => {
       if (state.sort === "votes") return (b.votes || 0) - (a.votes || 0) || (scoreOf(b) - scoreOf(a));
-      if (state.sort === "year") return Number(b.year || 0) - Number(a.year || 0) || (scoreOf(b) - scoreOf(a));
-      if (state.sort === "year_asc") return (Number(a.year || 9999) - Number(b.year || 9999)) || (scoreOf(b) - scoreOf(a));
+      if (state.sort === "year") {
+        const ya = a.year !== "" && !isNaN(Number(a.year)) ? Number(a.year) : -9999;
+        const yb = b.year !== "" && !isNaN(Number(b.year)) ? Number(b.year) : -9999;
+        return yb - ya || (scoreOf(b) - scoreOf(a));
+      }
+      if (state.sort === "year_asc") {
+        const ya = a.year !== "" && !isNaN(Number(a.year)) ? Number(a.year) : 9999;
+        const yb = b.year !== "" && !isNaN(Number(b.year)) ? Number(b.year) : 9999;
+        return ya - yb || (scoreOf(b) - scoreOf(a));
+      }
+      if (state.sort === "pages") return (a.pages || 99999) - (b.pages || 99999) || (scoreOf(b) - scoreOf(a));
       if (state.sort === "volumes") {
         const va = (bdShelf ? bdAlbumCount(a) : a.volumes) || 9999;
         const vb = (bdShelf ? bdAlbumCount(b) : b.volumes) || 9999;
@@ -1660,7 +1787,7 @@
     document.getElementById("badgeMovies").textContent = DATA.movies.filter((x) => matchStatus(x, st)).length;
     document.getElementById("badgeSeries").textContent = DATA.series.filter((x) => matchStatus(x, st)).length;
     document.getElementById("badgeReading").textContent =
-      [...(BOOKS.manga || []), ...(BD.bd || [])].filter((x) => matchStatus(x, stRead)).length || "–";
+      [...(BOOKS.manga || []), ...(BD.bd || []), ...(NOVELS.novels || [])].filter((x) => matchStatus(x, stRead)).length || "–";
     document.getElementById("badgeGames").textContent =
       gameSource().filter((x) => (state.gameShelf !== "cloud" || isGamePass(x)) && matchStatus(x, stRead)).length || "–";
     document.getElementById("badgeCatchup").textContent = loggedIn() ? catchupList(me()).length : "–";
@@ -1723,6 +1850,8 @@
       : reading
       ? state.shelf === "bd"
         ? "Rechercher une BD, un comics, un auteur…"
+        : state.shelf === "novels"
+        ? "Rechercher un roman, un essai, un auteur, un thème…"
         : "Rechercher un manga, un webtoon, un genre…"
       : state.tab === "movies"
       ? "Rechercher un film VF/VO, genre, année…"
@@ -1870,7 +1999,10 @@
           playerChips + "</div></div>";
       }
     } else if (reading) {
-      advHtml += '<div class="adv-group"><div class="adv-label-row"><span>Type</span></div><div class="chip-wrap">';
+      advHtml +=
+        '<div class="adv-group"><div class="adv-label-row"><span>' +
+        (state.shelf === "novels" ? "Catégorie" : "Type") +
+        '</span></div><div class="chip-wrap">';
       readingKinds().forEach(([val, lbl]) => (advHtml += chip("set-book-kind", val, lbl, state.bookKind === val)));
       advHtml += "</div></div>";
     } else {
@@ -1941,7 +2073,7 @@
     if (item.type === "game") {
       return '<span class="who-pill ' + st + '">' + esc(user.name) + " " + esc(gameLabel(user, item) || "–") + "</span>";
     }
-    if (item.type === "manga" || item.type === "bd") {
+    if (item.type === "manga" || item.type === "bd" || item.type === "novel") {
       return (
         '<span class="who-pill ' + st + '">' + esc(user.name) + " " + esc(readingLabel(user, item) || "–") + "</span>"
       );
@@ -2006,8 +2138,65 @@
     );
   }
 
+  function renderNovelCard(item, idx) {
+    const m = me();
+    const myStatus = statusOf(m, item);
+    const posterHtml = item.cover
+      ? '<img src="' + esc(item.cover) + '" alt="' + esc(item.title) + '" loading="lazy" />'
+      : '<div class="poster-fallback">' + novelCatEmoji(item) + "</div>";
+    let cornerHtml = "";
+    if (m && myStatus !== "unwatched") {
+      const cls = myStatus === "watched" ? "vu" : myStatus === "locked" ? "locked" : "catchup";
+      cornerHtml = '<div class="status-corner ' + cls + '">' + esc(readingLabel(m, item)) + "</div>";
+    }
+    const isMuted = m && (myStatus === "watched" || myStatus === "locked") && state.status === "all";
+    const catInfo = NOVEL_CAT_MAP[item.category];
+    const extraGenres = (item.genres || [])
+      .filter((g) => !catInfo || g.toLowerCase() !== catInfo.short.toLowerCase())
+      .slice(0, 2)
+      .map((g) => '<span class="genre-pill">' + esc(g) + "</span>")
+      .join("");
+    const awardPill =
+      item.awards && item.awards.length
+        ? '<span class="badge-tmdb">🏆 ' + esc(item.awards[0]) + "</span>"
+        : "";
+    return (
+      '<article class="media-card ' +
+      (isMuted ? "is-vu" : "") +
+      '" data-action="open-modal" data-key="' +
+      esc(item._key) +
+      '"><div class="poster-wrap">' +
+      posterHtml +
+      '<div class="rank-badge">#' +
+      (idx + 1) +
+      "</div>" +
+      cornerHtml +
+      '</div><div class="card-body"><div class="card-title-row"><span class="card-title">' +
+      esc(item.title) +
+      '</span><span class="card-year">' +
+      esc(fmtYear(item.year)) +
+      "</span></div>" +
+      '<div class="card-orig">' + esc(item.authors) + "</div>" +
+      '<div class="scores-row">' +
+      (item.hcRating
+        ? '<span class="badge-imdb">★ ' + fmt1(item.hcRating) + "/5" + (item.votes ? ' <span class="votes">(' + fmtVotes(item.votes) + ")</span>" : "") + "</span>"
+        : "") +
+      (item.pages ? '<span class="badge-tmdb">📄 ' + item.pages + " p.</span>" : "") +
+      awardPill +
+      "</div>" +
+      '<div class="meta-tags"><span class="kind-pill ' + esc(item.kind || "fiction") + '">' + esc(novelCatLabel(item)) + "</span>" +
+      (item.fr ? '<span class="genre-pill">🇫🇷 FR</span>' : "") +
+      extraGenres +
+      "</div>" +
+      whoRow(item) +
+      (item.overview ? '<div class="card-overview">' + esc(item.overview) + "</div>" : "") +
+      "</div></article>"
+    );
+  }
+
   function renderBookCard(item, idx) {
     if (item.type === "bd") return renderBdCard(item, idx);
+    if (item.type === "novel") return renderNovelCard(item, idx);
     const m = me();
     const myStatus = statusOf(m, item);
     const posterHtml = item.cover
@@ -2109,7 +2298,7 @@
 
   function renderCard(item, idx) {
     if (item.type === "game") return renderGameCard(item, idx);
-    if (item.type === "manga" || item.type === "bd") return renderBookCard(item, idx);
+    if (item.type === "manga" || item.type === "bd" || item.type === "novel") return renderBookCard(item, idx);
     const posterHtml = item.poster
       ? '<img src="' + IMG_SM + esc(item.poster) + '" alt="' + esc(item.title) + '" loading="lazy" />'
       : '<div class="poster-fallback">' + (item.type === "movie" ? "🎬" : "📺") + "</div>";
@@ -2271,6 +2460,18 @@
         "</strong> · prix d'Angoulême, Eisner, ACBD, palmarès de presse" +
         (BD.generatedAt && (BD.bd || []).some((x) => x.hcRating) ? " · notes Hardcover du " + esc(fmtDateFr(BD.generatedAt)) : "") +
         ' <span class="ref-more">Sources →</span></div>';
+    } else if (state.tab === "reading" && state.shelf === "novels") {
+      if (!(NOVELS.novels || []).length) {
+        elMainContent.innerHTML =
+          html +
+          '<div class="empty-state"><div class="emoji">📖</div><div>Le catalogue Romans &amp; Essais n\'est pas encore généré (<code>novels.json</code>).</div></div>';
+        return;
+      }
+      const hasHc = (NOVELS.novels || []).some((x) => x.hcRating);
+      html +=
+        '<div class="ref-banner">📖 <strong>Romans &amp; Essais</strong> · 8 catégories (fiction, historique, philo, dev perso, sciences…)' +
+        (hasHc && NOVELS.generatedAt ? " · notes Hardcover du " + esc(fmtDateFr(NOVELS.generatedAt)) : "") +
+        "</div>";
     } else if (state.tab === "reading") {
       const m = me();
       if (m && !m.anilistLinked) {
@@ -2699,6 +2900,8 @@
               " · " +
               [...(u.bd || new Map()).values()].filter((x) => x[0] === "read").length +
               " BD lues · " +
+              [...(u.novels || new Map()).values()].filter((x) => x[0] === "read").length +
+              " romans lus · " +
               [...(u.games || new Map()).values()].filter((x) => x === "played").length +
               " jeux joués"
           )
@@ -3030,6 +3233,140 @@
       });
   }
 
+  function renderNovelTracking(item) {
+    const m = me();
+    if (!m) {
+      return AUTH_ENABLED
+        ? '<div class="sheet-section"><button type="button" class="btn-toggle" data-action="login" style="width:100%">🔑 Connexion Google pour cocher « lu »</button></div>'
+        : "";
+    }
+    const o = other();
+    let html = '<div class="sheet-section"><div class="sheet-section-title"><span>Ma lecture (' + esc(m.name) + ")</span>";
+    if (o) html += whoPill(o, item);
+    html += "</div>";
+    const e = novelEntry(m, item);
+    const st = e ? e[0] : null;
+    const k = esc(item._key);
+    html +=
+      '<div class="toggle-row">' +
+      '<button type="button" class="btn-toggle ' + (st === "read" ? "on" : "") + '" data-action="novel-set" data-st="read" data-key="' + k + '">' +
+      (st === "read" ? "✅ Lu — toucher pour annuler" : "✅ Lu") +
+      "</button>" +
+      '<button type="button" class="btn-toggle ' + (st === "reading" ? "on" : "") + '" data-action="novel-set" data-st="reading" data-key="' + k + '">' +
+      (st === "reading" ? "📖 En cours — annuler" : "📖 En cours") +
+      "</button>" +
+      '<button type="button" class="btn-toggle warn ' + (st === "hidden" ? "on" : "") + '" data-action="novel-set" data-st="hidden" data-key="' + k + '">' +
+      (st === "hidden" ? "🙉 Ne plus masquer" : "🙈 Masquer (pas pour moi)") +
+      "</button></div>";
+    if (st === "reading") {
+      html +=
+        '<div class="tome-row"><span>Page actuelle</span><input type="number" min="0" inputmode="numeric" class="tome-input" id="pageInput" value="' +
+        (e[1] || "") +
+        '" placeholder="–" />' +
+        (item.pages ? "<span>/ " + item.pages + " p.</span>" : "") +
+        '<button type="button" class="chip active" data-action="novel-page" data-key="' + k + '">Enregistrer</button></div>';
+    }
+    html += "</div>";
+    return html;
+  }
+
+  function renderNovelModal(item) {
+    const posterHtml = item.cover
+      ? '<img src="' + esc(item.cover) + '" alt="' + esc(item.title) + '" />'
+      : '<div class="poster-fallback">' + novelCatEmoji(item) + "</div>";
+    let html = '<div class="sheet-handle"></div>';
+    if (state.modalFromRandom) {
+      html +=
+        '<div class="random-bar"><span>🎲 Tiré au sort dans ta sélection</span>' +
+        '<button type="button" class="btn-random" data-action="reroll-random" style="padding:4px 10px;font-size:12px">🎲 Relancer</button></div>';
+    }
+    html += '<div class="sheet-top"><div class="sheet-poster">' + posterHtml + "</div>";
+    html += '<button type="button" class="sheet-close" data-action="close-modal" aria-label="Fermer">✕</button>';
+    html += '<div class="sheet-info"><div class="sheet-title">' + esc(item.title) + "</div>";
+    html += '<div class="card-orig" style="white-space:normal">' + esc(item.authors) + (item.alt ? " · " + esc(item.alt) : "") + "</div>";
+    html += '<div class="scores-row" style="margin-top:2px">';
+    if (item.hcRating) {
+      html +=
+        '<span class="badge-imdb">★ ' + fmt1(item.hcRating) + "/5 Hardcover" +
+        (item.votes ? ' <span class="votes">(' + fmtVotes(item.votes) + ")</span>" : "") +
+        "</span>";
+    }
+    if (item.pages) html += '<span class="badge-tmdb">📄 ' + item.pages + " pages</span>";
+    if (item.year !== "" && item.year !== null && item.year !== undefined) {
+      html += '<span class="card-year">' + esc(fmtYear(item.year)) + "</span>";
+    }
+    html += "</div>";
+    const catInfo = NOVEL_CAT_MAP[item.category];
+    html +=
+      '<div class="meta-tags"><span class="kind-pill ' + esc(item.kind || "fiction") + '">' +
+      esc(catInfo ? catInfo.emoji + " " + catInfo.label : novelCatLabel(item)) +
+      "</span>" +
+      (item.fr ? '<span class="genre-pill">🇫🇷 Auteur francophone</span>' : "") +
+      (item.awards || []).map((a) => '<span class="genre-pill">🏆 ' + esc(a) + "</span>").join("") +
+      (item.genres || [])
+        .filter((g) => !catInfo || g.toLowerCase() !== catInfo.short.toLowerCase())
+        .map((g) => '<span class="genre-pill">' + esc(g) + "</span>")
+        .join("") +
+      "</div>";
+    html += whoRow(item);
+    html += "</div></div>";
+    if (item.hcUrl || item.wikiUrl) {
+      html += '<div class="sheet-actions">';
+      if (item.hcUrl) html += '<a class="btn-action" href="' + esc(item.hcUrl) + '" target="_blank" rel="noopener">📚 Hardcover</a>';
+      if (item.wikiUrl) html += '<a class="btn-action" href="' + esc(item.wikiUrl) + '" target="_blank" rel="noopener">📖 Wikipédia</a>';
+      html += "</div>";
+    }
+    html += renderNovelTracking(item);
+    if (item.overview) {
+      html +=
+        '<div class="sheet-section"><div class="sheet-section-title"><span>Résumé</span></div><p class="sheet-overview" style="white-space:pre-line">' +
+        esc(item.overview) +
+        "</p></div>";
+    }
+    elModalSheet.innerHTML = html;
+  }
+
+  function doSetNovel(item, status, page) {
+    const u = me();
+    if (!u) {
+      toast("Connecte-toi pour cocher tes lectures", true);
+      return;
+    }
+    if (!u.novels) u.novels = new Map();
+    const pg = Math.max(0, Math.floor(Number(page) || 0));
+    if (status === "reading" && item.pages && pg >= item.pages) {
+      status = "read";
+    }
+    if (status) u.novels.set(item.id, [status, status === "reading" ? pg : 0]);
+    else u.novels.delete(item.id);
+    saveCache();
+    renderAll();
+    if (state.modalKey) renderModalContent();
+
+    HH.pending++;
+    renderAccountButton();
+    writeQueue = writeQueue
+      .then(() => callFn("POST", { action: "set_novel", id: item.id, status: status || null, page: status === "reading" ? pg : 0 }))
+      .then((res) => {
+        HH.pending--;
+        if (HH.pending === 0 && res && res.user) {
+          HH.users = HH.users.map((x) =>
+            x.email === String(res.user.email || "").toLowerCase() ? normalizeUser(res.user, x) : x
+          );
+          saveCache();
+          renderAll();
+          if (state.modalKey) renderModalContent();
+        } else {
+          renderAccountButton();
+        }
+      })
+      .catch((err) => {
+        HH.pending--;
+        toast("⚠️ Échec de l'enregistrement : " + err.message, true);
+        if (HH.pending === 0) refreshState(true);
+      });
+  }
+
   function renderMangaModal(item) {
     const posterHtml = item.cover
       ? '<img src="' + esc(item.cover) + '" alt="' + esc(item.title) + '" />'
@@ -3285,6 +3622,10 @@
     }
     if (item.type === "bd") {
       renderBdModal(item);
+      return;
+    }
+    if (item.type === "novel") {
+      renderNovelModal(item);
       return;
     }
     if (item.type === "game") {
@@ -3640,6 +3981,20 @@
         if (done.has(idx)) done.delete(idx);
         else done.add(idx);
         doSetBd(item, "reading", 0, [...done]);
+        break;
+      }
+      case "novel-set": {
+        if (!item) break;
+        const want = target.dataset.st;
+        const cur = novelEntry(me(), item);
+        if (cur && cur[0] === want) doSetNovel(item, null, 0);
+        else doSetNovel(item, want, want === "reading" && cur ? cur[1] : 0);
+        break;
+      }
+      case "novel-page": {
+        if (!item) break;
+        const inp = document.getElementById("pageInput");
+        doSetNovel(item, "reading", inp ? inp.value : 0);
         break;
       }
       case "link-anilist":

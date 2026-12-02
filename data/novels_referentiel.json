@@ -1,0 +1,2909 @@
+{
+ "updatedAt": "2026-12-02",
+ "categories": {
+  "litterature": {
+   "label": "Littérature & Classiques",
+   "short": "Littérature",
+   "emoji": "✒️",
+   "kind": "fiction"
+  },
+  "historique": {
+   "label": "Roman historique",
+   "short": "Historique",
+   "emoji": "🏰",
+   "kind": "fiction"
+  },
+  "sff": {
+   "label": "SF & Fantasy",
+   "short": "SF & Fantasy",
+   "emoji": "🚀",
+   "kind": "fiction"
+  },
+  "polar": {
+   "label": "Polar & Thriller",
+   "short": "Polar",
+   "emoji": "🕵️",
+   "kind": "fiction"
+  },
+  "philo": {
+   "label": "Philosophie",
+   "short": "Philosophie",
+   "emoji": "🦉",
+   "kind": "nonfiction"
+  },
+  "devperso": {
+   "label": "Dev perso & Psycho",
+   "short": "Dev perso",
+   "emoji": "🌱",
+   "kind": "nonfiction"
+  },
+  "histoire": {
+   "label": "Histoire & Biographies",
+   "short": "Histoire & Bio",
+   "emoji": "🌍",
+   "kind": "nonfiction"
+  },
+  "sciences": {
+   "label": "Sciences & Société",
+   "short": "Sciences",
+   "emoji": "🔬",
+   "kind": "nonfiction"
+  }
+ },
+ "titles": [
+  {
+   "id": "l-etranger",
+   "title": "L'Étranger",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Albert Camus",
+   "year": 1942,
+   "hc": "The Stranger Albert Camus",
+   "awards": [
+    "Nobel de littérature"
+   ],
+   "fr": true,
+   "pages": 185,
+   "wiki": "L'Étranger"
+  },
+  {
+   "id": "la-peste",
+   "title": "La Peste",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Albert Camus",
+   "year": 1947,
+   "hc": "The Plague Albert Camus",
+   "awards": [
+    "Nobel de littérature"
+   ],
+   "fr": true,
+   "pages": 320
+  },
+  {
+   "id": "les-miserables",
+   "title": "Les Misérables",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Victor Hugo",
+   "year": 1862,
+   "hc": "Les Miserables Victor Hugo",
+   "fr": true,
+   "pages": 1463
+  },
+  {
+   "id": "le-petit-prince",
+   "title": "Le Petit Prince",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Antoine de Saint-Exupéry",
+   "year": 1943,
+   "hc": "The Little Prince Saint-Exupery",
+   "fr": true,
+   "pages": 96
+  },
+  {
+   "id": "madame-bovary",
+   "title": "Madame Bovary",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Gustave Flaubert",
+   "year": 1857,
+   "hc": "Madame Bovary Flaubert",
+   "fr": true,
+   "pages": 448
+  },
+  {
+   "id": "germinal",
+   "title": "Germinal",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Émile Zola",
+   "year": 1885,
+   "hc": "Germinal Emile Zola",
+   "fr": true,
+   "pages": 592
+  },
+  {
+   "id": "au-bonheur-des-dames",
+   "title": "Au Bonheur des Dames",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Émile Zola",
+   "year": 1883,
+   "hc": "The Ladies' Paradise Emile Zola",
+   "fr": true,
+   "pages": 512
+  },
+  {
+   "id": "le-rouge-et-le-noir",
+   "title": "Le Rouge et le Noir",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Stendhal",
+   "year": 1830,
+   "hc": "The Red and the Black Stendhal",
+   "fr": true,
+   "pages": 608
+  },
+  {
+   "id": "bel-ami",
+   "title": "Bel-Ami",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Guy de Maupassant",
+   "year": 1885,
+   "hc": "Bel-Ami Maupassant",
+   "fr": true,
+   "pages": 416
+  },
+  {
+   "id": "voyage-au-bout-de-la-nuit",
+   "title": "Voyage au bout de la nuit",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Louis-Ferdinand Céline",
+   "year": 1932,
+   "hc": "Journey to the End of the Night Celine",
+   "awards": [
+    "Prix Renaudot"
+   ],
+   "fr": true,
+   "pages": 505
+  },
+  {
+   "id": "du-cote-de-chez-swann",
+   "title": "Du côté de chez Swann",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Marcel Proust",
+   "year": 1913,
+   "hc": "Swann's Way Marcel Proust",
+   "fr": true,
+   "pages": 528
+  },
+  {
+   "id": "la-promesse-de-l-aube",
+   "title": "La Promesse de l'aube",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Romain Gary",
+   "year": 1960,
+   "hc": "Promise at Dawn Romain Gary",
+   "fr": true,
+   "pages": 384
+  },
+  {
+   "id": "la-vie-devant-soi",
+   "title": "La Vie devant soi",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Romain Gary",
+   "year": 1975,
+   "hc": "The Life Before Us Romain Gary",
+   "awards": [
+    "Prix Goncourt 1975"
+   ],
+   "fr": true,
+   "pages": 272
+  },
+  {
+   "id": "l-amant",
+   "title": "L'Amant",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Marguerite Duras",
+   "year": 1984,
+   "hc": "The Lover Marguerite Duras",
+   "awards": [
+    "Prix Goncourt 1984"
+   ],
+   "fr": true,
+   "pages": 144
+  },
+  {
+   "id": "petit-pays",
+   "title": "Petit Pays",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Gaël Faye",
+   "year": 2016,
+   "hc": "Small Country Gael Faye",
+   "awards": [
+    "Goncourt des lycéens"
+   ],
+   "fr": true,
+   "pages": 224
+  },
+  {
+   "id": "l-anomalie",
+   "title": "L'Anomalie",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Hervé Le Tellier",
+   "year": 2020,
+   "hc": "The Anomaly Herve Le Tellier",
+   "awards": [
+    "Prix Goncourt 2020"
+   ],
+   "fr": true,
+   "pages": 336
+  },
+  {
+   "id": "la-plus-secrete-memoire-des-hommes",
+   "title": "La Plus Secrète Mémoire des hommes",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Mohamed Mbougar Sarr",
+   "year": 2021,
+   "hc": "The Most Secret Memory of Men",
+   "awards": [
+    "Prix Goncourt 2021"
+   ],
+   "fr": true,
+   "pages": 464
+  },
+  {
+   "id": "chanson-douce",
+   "title": "Chanson douce",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Leïla Slimani",
+   "year": 2016,
+   "hc": "Lullaby Leila Slimani",
+   "awards": [
+    "Prix Goncourt 2016"
+   ],
+   "fr": true,
+   "pages": 240
+  },
+  {
+   "id": "changer-l-eau-des-fleurs",
+   "title": "Changer l'eau des fleurs",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Valérie Perrin",
+   "year": 2018,
+   "hc": "Fresh Water for Flowers Valerie Perrin",
+   "fr": true,
+   "pages": 664
+  },
+  {
+   "id": "soumission",
+   "title": "Soumission",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Michel Houellebecq",
+   "year": 2015,
+   "hc": "Submission Michel Houellebecq",
+   "fr": true,
+   "pages": 304
+  },
+  {
+   "id": "crime-et-chatiment",
+   "title": "Crime et Châtiment",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Fiodor Dostoïevski",
+   "year": 1866,
+   "hc": "Crime and Punishment Dostoevsky",
+   "alt": "Prestuplenie i nakazanie",
+   "pages": 671
+  },
+  {
+   "id": "les-freres-karamazov",
+   "title": "Les Frères Karamazov",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Fiodor Dostoïevski",
+   "year": 1880,
+   "hc": "The Brothers Karamazov Dostoevsky",
+   "pages": 824
+  },
+  {
+   "id": "guerre-et-paix",
+   "title": "Guerre et Paix",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Léon Tolstoï",
+   "year": 1869,
+   "hc": "War and Peace Leo Tolstoy",
+   "pages": 1225
+  },
+  {
+   "id": "anna-karenine",
+   "title": "Anna Karénine",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Léon Tolstoï",
+   "year": 1877,
+   "hc": "Anna Karenina Leo Tolstoy",
+   "pages": 864
+  },
+  {
+   "id": "cent-ans-de-solitude",
+   "title": "Cent ans de solitude",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Gabriel García Márquez",
+   "year": 1967,
+   "hc": "One Hundred Years of Solitude Garcia Marquez",
+   "alt": "Cien años de soledad",
+   "awards": [
+    "Nobel de littérature"
+   ],
+   "pages": 448
+  },
+  {
+   "id": "ne-tirez-pas-sur-l-oiseau-moqueur",
+   "title": "Ne tirez pas sur l'oiseau moqueur",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Harper Lee",
+   "year": 1960,
+   "hc": "To Kill a Mockingbird Harper Lee",
+   "alt": "To Kill a Mockingbird",
+   "awards": [
+    "Prix Pulitzer"
+   ],
+   "pages": 336
+  },
+  {
+   "id": "les-raisins-de-la-colere",
+   "title": "Les Raisins de la colère",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "John Steinbeck",
+   "year": 1939,
+   "hc": "The Grapes of Wrath Steinbeck",
+   "alt": "The Grapes of Wrath",
+   "awards": [
+    "Prix Pulitzer",
+    "Nobel de littérature"
+   ],
+   "pages": 464
+  },
+  {
+   "id": "des-souris-et-des-hommes",
+   "title": "Des souris et des hommes",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "John Steinbeck",
+   "year": 1937,
+   "hc": "Of Mice and Men Steinbeck",
+   "alt": "Of Mice and Men",
+   "pages": 112
+  },
+  {
+   "id": "gatsby-le-magnifique",
+   "title": "Gatsby le Magnifique",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "F. Scott Fitzgerald",
+   "year": 1925,
+   "hc": "The Great Gatsby Fitzgerald",
+   "alt": "The Great Gatsby",
+   "pages": 180
+  },
+  {
+   "id": "l-attrape-curs",
+   "title": "L'Attrape-cœurs",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "J.D. Salinger",
+   "year": 1951,
+   "hc": "The Catcher in the Rye Salinger",
+   "alt": "The Catcher in the Rye",
+   "pages": 234
+  },
+  {
+   "id": "orgueil-et-prejuges",
+   "title": "Orgueil et Préjugés",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Jane Austen",
+   "year": 1813,
+   "hc": "Pride and Prejudice Jane Austen",
+   "alt": "Pride and Prejudice",
+   "pages": 432
+  },
+  {
+   "id": "le-portrait-de-dorian-gray",
+   "title": "Le Portrait de Dorian Gray",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Oscar Wilde",
+   "year": 1890,
+   "hc": "The Picture of Dorian Gray Oscar Wilde",
+   "alt": "The Picture of Dorian Gray",
+   "pages": 254
+  },
+  {
+   "id": "la-metamorphose",
+   "title": "La Métamorphose",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Franz Kafka",
+   "year": 1915,
+   "hc": "The Metamorphosis Franz Kafka",
+   "alt": "Die Verwandlung",
+   "pages": 96
+  },
+  {
+   "id": "le-proces",
+   "title": "Le Procès",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Franz Kafka",
+   "year": 1925,
+   "hc": "The Trial Franz Kafka",
+   "alt": "Der Process",
+   "pages": 256
+  },
+  {
+   "id": "le-maitre-et-marguerite",
+   "title": "Le Maître et Marguerite",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Mikhaïl Boulgakov",
+   "year": 1967,
+   "hc": "The Master and Margarita Bulgakov",
+   "pages": 480
+  },
+  {
+   "id": "l-insoutenable-legerete-de-l-etre",
+   "title": "L'Insoutenable Légèreté de l'être",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Milan Kundera",
+   "year": 1984,
+   "hc": "The Unbearable Lightness of Being Kundera",
+   "pages": 320
+  },
+  {
+   "id": "kafka-sur-le-rivage",
+   "title": "Kafka sur le rivage",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Haruki Murakami",
+   "year": 2002,
+   "hc": "Kafka on the Shore Murakami",
+   "pages": 505
+  },
+  {
+   "id": "la-ballade-de-l-impossible",
+   "title": "La Ballade de l'impossible",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Haruki Murakami",
+   "year": 1987,
+   "hc": "Norwegian Wood Murakami",
+   "alt": "Norwegian Wood",
+   "pages": 384
+  },
+  {
+   "id": "l-ombre-du-vent",
+   "title": "L'Ombre du vent",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Carlos Ruiz Zafón",
+   "year": 2001,
+   "hc": "The Shadow of the Wind Zafon",
+   "alt": "La sombra del viento",
+   "pages": 560
+  },
+  {
+   "id": "l-amie-prodigieuse",
+   "title": "L'Amie prodigieuse",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Elena Ferrante",
+   "year": 2011,
+   "hc": "My Brilliant Friend Elena Ferrante",
+   "alt": "L'amica geniale",
+   "pages": 336
+  },
+  {
+   "id": "la-route",
+   "title": "La Route",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Cormac McCarthy",
+   "year": 2006,
+   "hc": "The Road Cormac McCarthy",
+   "alt": "The Road",
+   "awards": [
+    "Prix Pulitzer"
+   ],
+   "pages": 256
+  },
+  {
+   "id": "le-vieil-homme-et-la-mer",
+   "title": "Le Vieil Homme et la Mer",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Ernest Hemingway",
+   "year": 1952,
+   "hc": "The Old Man and the Sea Hemingway",
+   "alt": "The Old Man and the Sea",
+   "awards": [
+    "Prix Pulitzer",
+    "Nobel de littérature"
+   ],
+   "pages": 128
+  },
+  {
+   "id": "frankenstein",
+   "title": "Frankenstein",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Mary Shelley",
+   "year": 1818,
+   "hc": "Frankenstein Mary Shelley",
+   "pages": 280
+  },
+  {
+   "id": "le-comte-de-monte-cristo",
+   "title": "Le Comte de Monte-Cristo",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Alexandre Dumas",
+   "year": 1844,
+   "hc": "The Count of Monte Cristo Dumas",
+   "fr": true,
+   "pages": 1276
+  },
+  {
+   "id": "les-trois-mousquetaires",
+   "title": "Les Trois Mousquetaires",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Alexandre Dumas",
+   "year": 1844,
+   "hc": "The Three Musketeers Dumas",
+   "fr": true,
+   "pages": 704
+  },
+  {
+   "id": "notre-dame-de-paris",
+   "title": "Notre-Dame de Paris",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Victor Hugo",
+   "year": 1831,
+   "hc": "The Hunchback of Notre-Dame Victor Hugo",
+   "fr": true,
+   "pages": 544
+  },
+  {
+   "id": "les-rois-maudits",
+   "title": "Les Rois maudits",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Maurice Druon",
+   "year": 1955,
+   "hc": "The Iron King Maurice Druon",
+   "fr": true,
+   "pages": 352
+  },
+  {
+   "id": "memoires-d-hadrien",
+   "title": "Mémoires d'Hadrien",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Marguerite Yourcenar",
+   "year": 1951,
+   "hc": "Memoirs of Hadrian Yourcenar",
+   "fr": true,
+   "pages": 352
+  },
+  {
+   "id": "l-uvre-au-noir",
+   "title": "L'Œuvre au noir",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Marguerite Yourcenar",
+   "year": 1968,
+   "hc": "The Abyss Marguerite Yourcenar",
+   "awards": [
+    "Prix Femina"
+   ],
+   "fr": true,
+   "pages": 416
+  },
+  {
+   "id": "au-revoir-la-haut",
+   "title": "Au revoir là-haut",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Pierre Lemaitre",
+   "year": 2013,
+   "hc": "The Great Swindle Pierre Lemaitre",
+   "awards": [
+    "Prix Goncourt 2013"
+   ],
+   "fr": true,
+   "pages": 624
+  },
+  {
+   "id": "les-bienveillantes",
+   "title": "Les Bienveillantes",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Jonathan Littell",
+   "year": 2006,
+   "hc": "The Kindly Ones Jonathan Littell",
+   "awards": [
+    "Prix Goncourt 2006"
+   ],
+   "fr": true,
+   "pages": 912
+  },
+  {
+   "id": "l-ordre-du-jour",
+   "title": "L'Ordre du jour",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Éric Vuillard",
+   "year": 2017,
+   "hc": "The Order of the Day Eric Vuillard",
+   "awards": [
+    "Prix Goncourt 2017"
+   ],
+   "fr": true,
+   "pages": 160
+  },
+  {
+   "id": "hhhh",
+   "title": "HHhH",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Laurent Binet",
+   "year": 2010,
+   "hc": "HHhH Laurent Binet",
+   "awards": [
+    "Goncourt du premier roman"
+   ],
+   "fr": true,
+   "pages": 448
+  },
+  {
+   "id": "leon-l-africain",
+   "title": "Léon l'Africain",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Amin Maalouf",
+   "year": 1986,
+   "hc": "Leo Africanus Amin Maalouf",
+   "fr": true,
+   "pages": 368
+  },
+  {
+   "id": "samarcande",
+   "title": "Samarcande",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Amin Maalouf",
+   "year": 1988,
+   "hc": "Samarkand Amin Maalouf",
+   "fr": true,
+   "pages": 384
+  },
+  {
+   "id": "les-piliers-de-la-terre",
+   "title": "Les Piliers de la Terre",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Ken Follett",
+   "year": 1989,
+   "hc": "The Pillars of the Earth Ken Follett",
+   "alt": "The Pillars of the Earth",
+   "pages": 1008
+  },
+  {
+   "id": "la-chute-des-geants",
+   "title": "La Chute des géants",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Ken Follett",
+   "year": 2010,
+   "hc": "Fall of Giants Ken Follett",
+   "alt": "Fall of Giants",
+   "pages": 1008
+  },
+  {
+   "id": "le-nom-de-la-rose",
+   "title": "Le Nom de la rose",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Umberto Eco",
+   "year": 1980,
+   "hc": "The Name of the Rose Umberto Eco",
+   "alt": "Il nome della rosa",
+   "awards": [
+    "Prix Médicis étranger"
+   ],
+   "pages": 592
+  },
+  {
+   "id": "shogun",
+   "title": "Shōgun",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "James Clavell",
+   "year": 1975,
+   "hc": "Shogun James Clavell",
+   "pages": 1152
+  },
+  {
+   "id": "la-pierre-et-le-sabre",
+   "title": "La Pierre et le Sabre",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Eiji Yoshikawa",
+   "year": 1935,
+   "hc": "Musashi Eiji Yoshikawa",
+   "alt": "Musashi",
+   "pages": 720
+  },
+  {
+   "id": "la-voleuse-de-livres",
+   "title": "La Voleuse de livres",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Markus Zusak",
+   "year": 2005,
+   "hc": "The Book Thief Markus Zusak",
+   "alt": "The Book Thief",
+   "pages": 584
+  },
+  {
+   "id": "toute-la-lumiere-que-nous-ne-pouvons-voir",
+   "title": "Toute la lumière que nous ne pouvons voir",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Anthony Doerr",
+   "year": 2014,
+   "hc": "All the Light We Cannot See Anthony Doerr",
+   "alt": "All the Light We Cannot See",
+   "awards": [
+    "Prix Pulitzer"
+   ],
+   "pages": 544
+  },
+  {
+   "id": "moi-claude",
+   "title": "Moi, Claude",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Robert Graves",
+   "year": 1934,
+   "hc": "I, Claudius Robert Graves",
+   "alt": "I, Claudius",
+   "pages": 468
+  },
+  {
+   "id": "dans-l-ombre-des-tudors",
+   "title": "Dans l'ombre des Tudors",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Hilary Mantel",
+   "year": 2009,
+   "hc": "Wolf Hall Hilary Mantel",
+   "alt": "Wolf Hall",
+   "awards": [
+    "Booker Prize"
+   ],
+   "pages": 650
+  },
+  {
+   "id": "le-chant-d-achille",
+   "title": "Le Chant d'Achille",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Madeline Miller",
+   "year": 2011,
+   "hc": "The Song of Achilles Madeline Miller",
+   "alt": "The Song of Achilles",
+   "pages": 384
+  },
+  {
+   "id": "circe",
+   "title": "Circé",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Madeline Miller",
+   "year": 2018,
+   "hc": "Circe Madeline Miller",
+   "alt": "Circe",
+   "pages": 400
+  },
+  {
+   "id": "pachinko",
+   "title": "Pachinko",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Min Jin Lee",
+   "year": 2017,
+   "hc": "Pachinko Min Jin Lee",
+   "pages": 512
+  },
+  {
+   "id": "le-dernier-royaume",
+   "title": "Le Dernier Royaume",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Bernard Cornwell",
+   "year": 2004,
+   "hc": "The Last Kingdom Bernard Cornwell",
+   "alt": "The Last Kingdom",
+   "pages": 352
+  },
+  {
+   "id": "le-medecin-d-ispahan",
+   "title": "Le Médecin d'Ispahan",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Noah Gordon",
+   "year": 1986,
+   "hc": "The Physician Noah Gordon",
+   "alt": "The Physician",
+   "pages": 720
+  },
+  {
+   "id": "quo-vadis",
+   "title": "Quo vadis",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Henryk Sienkiewicz",
+   "year": 1896,
+   "hc": "Quo Vadis Sienkiewicz",
+   "awards": [
+    "Nobel de littérature"
+   ],
+   "pages": 592
+  },
+  {
+   "id": "le-sympathisant",
+   "title": "Le Sympathisant",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Viet Thanh Nguyen",
+   "year": 2015,
+   "hc": "The Sympathizer Viet Thanh Nguyen",
+   "alt": "The Sympathizer",
+   "awards": [
+    "Prix Pulitzer"
+   ],
+   "pages": 480
+  },
+  {
+   "id": "les-cerfs-volants-de-kaboul",
+   "title": "Les Cerfs-volants de Kaboul",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Khaled Hosseini",
+   "year": 2003,
+   "hc": "The Kite Runner Khaled Hosseini",
+   "alt": "The Kite Runner",
+   "pages": 384
+  },
+  {
+   "id": "mille-soleils-splendides",
+   "title": "Mille soleils splendides",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Khaled Hosseini",
+   "year": 2007,
+   "hc": "A Thousand Splendid Suns Khaled Hosseini",
+   "alt": "A Thousand Splendid Suns",
+   "pages": 416
+  },
+  {
+   "id": "un-gentleman-a-moscou",
+   "title": "Un gentleman à Moscou",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Amor Towles",
+   "year": 2016,
+   "hc": "A Gentleman in Moscow Amor Towles",
+   "alt": "A Gentleman in Moscow",
+   "pages": 480
+  },
+  {
+   "id": "la-maison-aux-esprits",
+   "title": "La Maison aux esprits",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Isabel Allende",
+   "year": 1982,
+   "hc": "The House of the Spirits Isabel Allende",
+   "alt": "La casa de los espíritus",
+   "pages": 480
+  },
+  {
+   "id": "dune",
+   "title": "Dune",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Frank Herbert",
+   "year": 1965,
+   "hc": "Dune Frank Herbert",
+   "awards": [
+    "Prix Hugo",
+    "Prix Nebula"
+   ],
+   "pages": 688
+  },
+  {
+   "id": "fondation",
+   "title": "Fondation",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Isaac Asimov",
+   "year": 1951,
+   "hc": "Foundation Isaac Asimov",
+   "alt": "Foundation",
+   "awards": [
+    "Prix Hugo"
+   ],
+   "pages": 256
+  },
+  {
+   "id": "les-robots",
+   "title": "Les Robots",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Isaac Asimov",
+   "year": 1950,
+   "hc": "I, Robot Isaac Asimov",
+   "alt": "I, Robot",
+   "pages": 288
+  },
+  {
+   "id": "1984",
+   "title": "1984",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "George Orwell",
+   "year": 1949,
+   "hc": "1984 George Orwell",
+   "pages": 328
+  },
+  {
+   "id": "la-ferme-des-animaux",
+   "title": "La Ferme des animaux",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "George Orwell",
+   "year": 1945,
+   "hc": "Animal Farm George Orwell",
+   "alt": "Animal Farm",
+   "pages": 144
+  },
+  {
+   "id": "le-meilleur-des-mondes",
+   "title": "Le Meilleur des mondes",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Aldous Huxley",
+   "year": 1932,
+   "hc": "Brave New World Aldous Huxley",
+   "alt": "Brave New World",
+   "pages": 288
+  },
+  {
+   "id": "fahrenheit-451",
+   "title": "Fahrenheit 451",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Ray Bradbury",
+   "year": 1953,
+   "hc": "Fahrenheit 451 Ray Bradbury",
+   "pages": 224
+  },
+  {
+   "id": "le-probleme-a-trois-corps",
+   "title": "Le Problème à trois corps",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Liu Cixin",
+   "year": 2008,
+   "hc": "The Three-Body Problem Cixin Liu",
+   "alt": "The Three-Body Problem",
+   "awards": [
+    "Prix Hugo"
+   ],
+   "pages": 432
+  },
+  {
+   "id": "hyperion",
+   "title": "Hypérion",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Dan Simmons",
+   "year": 1989,
+   "hc": "Hyperion Dan Simmons",
+   "awards": [
+    "Prix Hugo"
+   ],
+   "pages": 512
+  },
+  {
+   "id": "la-strategie-ender",
+   "title": "La Stratégie Ender",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Orson Scott Card",
+   "year": 1985,
+   "hc": "Ender's Game Orson Scott Card",
+   "alt": "Ender's Game",
+   "awards": [
+    "Prix Hugo",
+    "Prix Nebula"
+   ],
+   "pages": 352
+  },
+  {
+   "id": "des-fleurs-pour-algernon",
+   "title": "Des fleurs pour Algernon",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Daniel Keyes",
+   "year": 1966,
+   "hc": "Flowers for Algernon Daniel Keyes",
+   "alt": "Flowers for Algernon",
+   "awards": [
+    "Prix Hugo",
+    "Prix Nebula"
+   ],
+   "pages": 312
+  },
+  {
+   "id": "projet-derniere-chance",
+   "title": "Projet Dernière Chance",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Andy Weir",
+   "year": 2021,
+   "hc": "Project Hail Mary Andy Weir",
+   "alt": "Project Hail Mary",
+   "pages": 496
+  },
+  {
+   "id": "seul-sur-mars",
+   "title": "Seul sur Mars",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Andy Weir",
+   "year": 2011,
+   "hc": "The Martian Andy Weir",
+   "alt": "The Martian",
+   "pages": 384
+  },
+  {
+   "id": "le-guide-du-voyageur-galactique",
+   "title": "Le Guide du voyageur galactique",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Douglas Adams",
+   "year": 1979,
+   "hc": "The Hitchhiker's Guide to the Galaxy Douglas Adams",
+   "alt": "The Hitchhiker's Guide to the Galaxy",
+   "pages": 224
+  },
+  {
+   "id": "ubik",
+   "title": "Ubik",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Philip K. Dick",
+   "year": 1969,
+   "hc": "Ubik Philip K. Dick",
+   "pages": 256
+  },
+  {
+   "id": "les-androides-revent-ils-de-moutons-electriques",
+   "title": "Les androïdes rêvent-ils de moutons électriques ?",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Philip K. Dick",
+   "year": 1968,
+   "hc": "Do Androids Dream of Electric Sheep Philip K. Dick",
+   "alt": "Blade Runner",
+   "pages": 244
+  },
+  {
+   "id": "la-main-gauche-de-la-nuit",
+   "title": "La Main gauche de la nuit",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Ursula K. Le Guin",
+   "year": 1969,
+   "hc": "The Left Hand of Darkness Ursula K. Le Guin",
+   "alt": "The Left Hand of Darkness",
+   "awards": [
+    "Prix Hugo",
+    "Prix Nebula"
+   ],
+   "pages": 320
+  },
+  {
+   "id": "la-nuit-des-temps",
+   "title": "La Nuit des temps",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "René Barjavel",
+   "year": 1968,
+   "hc": "The Ice People Rene Barjavel",
+   "fr": true,
+   "pages": 416
+  },
+  {
+   "id": "ravage",
+   "title": "Ravage",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "René Barjavel",
+   "year": 1943,
+   "hc": "Ashes, Ashes Rene Barjavel",
+   "fr": true,
+   "pages": 320
+  },
+  {
+   "id": "vingt-mille-lieues-sous-les-mers",
+   "title": "Vingt Mille Lieues sous les mers",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Jules Verne",
+   "year": 1870,
+   "hc": "Twenty Thousand Leagues Under the Sea Jules Verne",
+   "fr": true,
+   "pages": 576
+  },
+  {
+   "id": "silo",
+   "title": "Silo",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Hugh Howey",
+   "year": 2012,
+   "hc": "Wool Hugh Howey",
+   "alt": "Wool",
+   "pages": 576
+  },
+  {
+   "id": "red-rising",
+   "title": "Red Rising",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Pierce Brown",
+   "year": 2014,
+   "hc": "Red Rising Pierce Brown",
+   "pages": 416
+  },
+  {
+   "id": "la-servante-ecarlate",
+   "title": "La Servante écarlate",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Margaret Atwood",
+   "year": 1985,
+   "hc": "The Handmaid's Tale Margaret Atwood",
+   "alt": "The Handmaid's Tale",
+   "pages": 368
+  },
+  {
+   "id": "le-seigneur-des-anneaux",
+   "title": "Le Seigneur des Anneaux",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "J.R.R. Tolkien",
+   "year": 1954,
+   "hc": "The Fellowship of the Ring Tolkien",
+   "alt": "The Lord of the Rings",
+   "pages": 1216
+  },
+  {
+   "id": "le-hobbit",
+   "title": "Le Hobbit",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "J.R.R. Tolkien",
+   "year": 1937,
+   "hc": "The Hobbit Tolkien",
+   "alt": "The Hobbit",
+   "pages": 320
+  },
+  {
+   "id": "le-trone-de-fer",
+   "title": "Le Trône de fer",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "George R.R. Martin",
+   "year": 1996,
+   "hc": "A Game of Thrones George R.R. Martin",
+   "alt": "A Game of Thrones",
+   "pages": 835
+  },
+  {
+   "id": "le-nom-du-vent",
+   "title": "Le Nom du Vent",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Patrick Rothfuss",
+   "year": 2007,
+   "hc": "The Name of the Wind Patrick Rothfuss",
+   "alt": "The Name of the Wind",
+   "pages": 662
+  },
+  {
+   "id": "la-voie-des-rois",
+   "title": "La Voie des rois",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Brandon Sanderson",
+   "year": 2010,
+   "hc": "The Way of Kings Brandon Sanderson",
+   "alt": "The Way of Kings",
+   "pages": 1007
+  },
+  {
+   "id": "fils-des-brumes-l-empire-ultime",
+   "title": "Fils-des-brumes : L'Empire ultime",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Brandon Sanderson",
+   "year": 2006,
+   "hc": "The Final Empire Brandon Sanderson",
+   "alt": "Mistborn: The Final Empire",
+   "pages": 647
+  },
+  {
+   "id": "l-assassin-royal",
+   "title": "L'Assassin royal",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Robin Hobb",
+   "year": 1995,
+   "hc": "Assassin's Apprentice Robin Hobb",
+   "alt": "Assassin's Apprentice",
+   "pages": 448
+  },
+  {
+   "id": "la-horde-du-contrevent",
+   "title": "La Horde du Contrevent",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Alain Damasio",
+   "year": 2004,
+   "hc": "La Horde du Contrevent Alain Damasio",
+   "awards": [
+    "Grand Prix de l'Imaginaire"
+   ],
+   "fr": true,
+   "pages": 704
+  },
+  {
+   "id": "gagner-la-guerre",
+   "title": "Gagner la guerre",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Jean-Philippe Jaworski",
+   "year": 2009,
+   "hc": "Gagner la guerre Jaworski",
+   "awards": [
+    "Prix Imaginales"
+   ],
+   "fr": true,
+   "pages": 688
+  },
+  {
+   "id": "la-passe-miroir-les-fiances-de-l-hiver",
+   "title": "La Passe-Miroir : Les Fiancés de l'hiver",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Christelle Dabos",
+   "year": 2013,
+   "hc": "A Winter's Promise Christelle Dabos",
+   "fr": true,
+   "pages": 528
+  },
+  {
+   "id": "le-sorceleur-le-dernier-vu",
+   "title": "Le Sorceleur : Le Dernier Vœu",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Andrzej Sapkowski",
+   "year": 1993,
+   "hc": "The Last Wish Andrzej Sapkowski",
+   "alt": "The Witcher",
+   "pages": 320
+  },
+  {
+   "id": "harry-potter-a-l-ecole-des-sorciers",
+   "title": "Harry Potter à l'école des sorciers",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "J.K. Rowling",
+   "year": 1997,
+   "hc": "Harry Potter and the Philosopher's Stone Rowling",
+   "pages": 320
+  },
+  {
+   "id": "les-royaumes-du-nord",
+   "title": "Les Royaumes du Nord",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Philip Pullman",
+   "year": 1995,
+   "hc": "The Golden Compass Philip Pullman",
+   "alt": "Northern Lights",
+   "pages": 400
+  },
+  {
+   "id": "les-mensonges-de-locke-lamora",
+   "title": "Les Mensonges de Locke Lamora",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Scott Lynch",
+   "year": 2006,
+   "hc": "The Lies of Locke Lamora Scott Lynch",
+   "alt": "The Lies of Locke Lamora",
+   "pages": 560
+  },
+  {
+   "id": "les-fourmis",
+   "title": "Les Fourmis",
+   "kind": "fiction",
+   "category": "sff",
+   "authors": "Bernard Werber",
+   "year": 1991,
+   "hc": "Empire of the Ants Bernard Werber",
+   "fr": true,
+   "pages": 352
+  },
+  {
+   "id": "ils-etaient-dix",
+   "title": "Ils étaient dix",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Agatha Christie",
+   "year": 1939,
+   "hc": "And Then There Were None Agatha Christie",
+   "alt": "And Then There Were None",
+   "pages": 256
+  },
+  {
+   "id": "le-crime-de-l-orient-express",
+   "title": "Le Crime de l'Orient-Express",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Agatha Christie",
+   "year": 1934,
+   "hc": "Murder on the Orient Express Agatha Christie",
+   "alt": "Murder on the Orient Express",
+   "pages": 256
+  },
+  {
+   "id": "le-meurtre-de-roger-ackroyd",
+   "title": "Le Meurtre de Roger Ackroyd",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Agatha Christie",
+   "year": 1926,
+   "hc": "The Murder of Roger Ackroyd Agatha Christie",
+   "alt": "The Murder of Roger Ackroyd",
+   "pages": 288
+  },
+  {
+   "id": "le-chien-des-baskerville",
+   "title": "Le Chien des Baskerville",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Arthur Conan Doyle",
+   "year": 1902,
+   "hc": "The Hound of the Baskervilles Arthur Conan Doyle",
+   "alt": "The Hound of the Baskervilles",
+   "pages": 224
+  },
+  {
+   "id": "millenium-les-hommes-qui-n-aimaient-pas-les-femmes",
+   "title": "Millénium : Les Hommes qui n'aimaient pas les femmes",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Stieg Larsson",
+   "year": 2005,
+   "hc": "The Girl with the Dragon Tattoo Stieg Larsson",
+   "alt": "The Girl with the Dragon Tattoo",
+   "pages": 576
+  },
+  {
+   "id": "la-verite-sur-l-affaire-harry-quebert",
+   "title": "La Vérité sur l'affaire Harry Quebert",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Joël Dicker",
+   "year": 2012,
+   "hc": "The Truth About the Harry Quebert Affair Joel Dicker",
+   "awards": [
+    "Grand prix du roman de l'Académie française"
+   ],
+   "fr": true,
+   "pages": 672
+  },
+  {
+   "id": "shutter-island",
+   "title": "Shutter Island",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Dennis Lehane",
+   "year": 2003,
+   "hc": "Shutter Island Dennis Lehane",
+   "pages": 384
+  },
+  {
+   "id": "mystic-river",
+   "title": "Mystic River",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Dennis Lehane",
+   "year": 2001,
+   "hc": "Mystic River Dennis Lehane",
+   "pages": 416
+  },
+  {
+   "id": "le-silence-des-agneaux",
+   "title": "Le Silence des agneaux",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Thomas Harris",
+   "year": 1988,
+   "hc": "The Silence of the Lambs Thomas Harris",
+   "alt": "The Silence of the Lambs",
+   "pages": 368
+  },
+  {
+   "id": "les-apparences",
+   "title": "Les Apparences",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Gillian Flynn",
+   "year": 2012,
+   "hc": "Gone Girl Gillian Flynn",
+   "alt": "Gone Girl",
+   "pages": 432
+  },
+  {
+   "id": "da-vinci-code",
+   "title": "Da Vinci Code",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Dan Brown",
+   "year": 2003,
+   "hc": "The Da Vinci Code Dan Brown",
+   "alt": "The Da Vinci Code",
+   "pages": 576
+  },
+  {
+   "id": "les-rivieres-pourpres",
+   "title": "Les Rivières pourpres",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Jean-Christophe Grangé",
+   "year": 1998,
+   "hc": "Blood-Red Rivers Jean-Christophe Grange",
+   "fr": true,
+   "pages": 448
+  },
+  {
+   "id": "pars-vite-et-reviens-tard",
+   "title": "Pars vite et reviens tard",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Fred Vargas",
+   "year": 2001,
+   "hc": "Have Mercy on Us All Fred Vargas",
+   "fr": true,
+   "pages": 352
+  },
+  {
+   "id": "alex",
+   "title": "Alex",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Pierre Lemaitre",
+   "year": 2011,
+   "hc": "Alex Pierre Lemaitre",
+   "fr": true,
+   "pages": 400
+  },
+  {
+   "id": "la-patiente-silencieuse",
+   "title": "La Patiente silencieuse",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Alex Michaelides",
+   "year": 2019,
+   "hc": "The Silent Patient Alex Michaelides",
+   "alt": "The Silent Patient",
+   "pages": 336
+  },
+  {
+   "id": "le-chuchoteur",
+   "title": "Le Chuchoteur",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Donato Carrisi",
+   "year": 2009,
+   "hc": "The Whisperer Donato Carrisi",
+   "alt": "Il suggeritore",
+   "pages": 464
+  },
+  {
+   "id": "misery",
+   "title": "Misery",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Stephen King",
+   "year": 1987,
+   "hc": "Misery Stephen King",
+   "pages": 368
+  },
+  {
+   "id": "shining",
+   "title": "Shining",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Stephen King",
+   "year": 1977,
+   "hc": "The Shining Stephen King",
+   "alt": "The Shining",
+   "pages": 496
+  },
+  {
+   "id": "ca",
+   "title": "Ça",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Stephen King",
+   "year": 1986,
+   "hc": "It Stephen King",
+   "alt": "It",
+   "pages": 1138
+  },
+  {
+   "id": "l-alieniste",
+   "title": "L'Aliéniste",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Caleb Carr",
+   "year": 1994,
+   "hc": "The Alienist Caleb Carr",
+   "alt": "The Alienist",
+   "pages": 512
+  },
+  {
+   "id": "le-dahlia-noir",
+   "title": "Le Dahlia noir",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "James Ellroy",
+   "year": 1987,
+   "hc": "The Black Dahlia James Ellroy",
+   "alt": "The Black Dahlia",
+   "pages": 384
+  },
+  {
+   "id": "de-sang-froid",
+   "title": "De sang-froid",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Truman Capote",
+   "year": 1966,
+   "hc": "In Cold Blood Truman Capote",
+   "alt": "In Cold Blood",
+   "pages": 368
+  },
+  {
+   "id": "la-fille-du-train",
+   "title": "La Fille du train",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Paula Hawkins",
+   "year": 2015,
+   "hc": "The Girl on the Train Paula Hawkins",
+   "alt": "The Girl on the Train",
+   "pages": 336
+  },
+  {
+   "id": "surface",
+   "title": "Surface",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "Olivier Norek",
+   "year": 2019,
+   "hc": "Surface Olivier Norek",
+   "fr": true,
+   "pages": 432
+  },
+  {
+   "id": "avant-d-aller-dormir",
+   "title": "Avant d'aller dormir",
+   "kind": "fiction",
+   "category": "polar",
+   "authors": "S.J. Watson",
+   "year": 2011,
+   "hc": "Before I Go to Sleep S.J. Watson",
+   "alt": "Before I Go to Sleep",
+   "pages": 384
+  },
+  {
+   "id": "pensees-pour-moi-meme",
+   "title": "Pensées pour moi-même",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Marc Aurèle",
+   "year": 180,
+   "hc": "Meditations Marcus Aurelius",
+   "alt": "Meditations",
+   "pages": 256
+  },
+  {
+   "id": "lettres-a-lucilius",
+   "title": "Lettres à Lucilius",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Sénèque",
+   "year": 65,
+   "hc": "Letters from a Stoic Seneca",
+   "alt": "Epistulae Morales ad Lucilium",
+   "pages": 256
+  },
+  {
+   "id": "de-la-brievete-de-la-vie",
+   "title": "De la brièveté de la vie",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Sénèque",
+   "year": 49,
+   "hc": "On the Shortness of Life Seneca",
+   "alt": "De brevitate vitae",
+   "pages": 112
+  },
+  {
+   "id": "manuel-d-epictete",
+   "title": "Manuel d'Épictète",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Épictète",
+   "year": 125,
+   "hc": "Enchiridion Epictetus",
+   "alt": "Enchiridion",
+   "pages": 96
+  },
+  {
+   "id": "la-republique",
+   "title": "La République",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Platon",
+   "year": -375,
+   "hc": "The Republic Plato",
+   "pages": 416
+  },
+  {
+   "id": "apologie-de-socrate",
+   "title": "Apologie de Socrate",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Platon",
+   "year": -399,
+   "hc": "Apology Plato",
+   "pages": 112
+  },
+  {
+   "id": "ethique-a-nicomaque",
+   "title": "Éthique à Nicomaque",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Aristote",
+   "year": -340,
+   "hc": "Nicomachean Ethics Aristotle",
+   "pages": 384
+  },
+  {
+   "id": "lettre-a-menecee",
+   "title": "Lettre à Ménécée",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Épicure",
+   "year": -300,
+   "hc": "Letter to Menoeceus Epicurus",
+   "pages": 80
+  },
+  {
+   "id": "l-art-de-la-guerre",
+   "title": "L'Art de la guerre",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Sun Tzu",
+   "year": -500,
+   "hc": "The Art of War Sun Tzu",
+   "pages": 128
+  },
+  {
+   "id": "tao-te-king",
+   "title": "Tao Te King",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Lao Tseu",
+   "year": -400,
+   "hc": "Tao Te Ching Lao Tzu",
+   "pages": 128
+  },
+  {
+   "id": "les-essais",
+   "title": "Les Essais",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Michel de Montaigne",
+   "year": 1580,
+   "hc": "The Complete Essays Montaigne",
+   "fr": true,
+   "pages": 1200
+  },
+  {
+   "id": "le-prince",
+   "title": "Le Prince",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Nicolas Machiavel",
+   "year": 1532,
+   "hc": "The Prince Niccolo Machiavelli",
+   "alt": "Il Principe",
+   "pages": 144
+  },
+  {
+   "id": "discours-de-la-methode",
+   "title": "Discours de la méthode",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "René Descartes",
+   "year": 1637,
+   "hc": "Discourse on the Method Descartes",
+   "fr": true,
+   "pages": 128
+  },
+  {
+   "id": "ethique",
+   "title": "Éthique",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Baruch Spinoza",
+   "year": 1677,
+   "hc": "Ethics Baruch Spinoza",
+   "pages": 320,
+   "wiki": "Éthique (Spinoza)"
+  },
+  {
+   "id": "pensees",
+   "title": "Pensées",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Blaise Pascal",
+   "year": 1670,
+   "hc": "Pensees Blaise Pascal",
+   "fr": true,
+   "pages": 384,
+   "wiki": "Pensées (Pascal)"
+  },
+  {
+   "id": "du-contrat-social",
+   "title": "Du contrat social",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Jean-Jacques Rousseau",
+   "year": 1762,
+   "hc": "The Social Contract Rousseau",
+   "fr": true,
+   "pages": 192
+  },
+  {
+   "id": "candide",
+   "title": "Candide",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Voltaire",
+   "year": 1759,
+   "hc": "Candide Voltaire",
+   "fr": true,
+   "pages": 144
+  },
+  {
+   "id": "critique-de-la-raison-pure",
+   "title": "Critique de la raison pure",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Emmanuel Kant",
+   "year": 1781,
+   "hc": "Critique of Pure Reason Immanuel Kant",
+   "pages": 750
+  },
+  {
+   "id": "l-art-d-avoir-toujours-raison",
+   "title": "L'Art d'avoir toujours raison",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Arthur Schopenhauer",
+   "year": 1831,
+   "hc": "The Art of Being Right Schopenhauer",
+   "pages": 112
+  },
+  {
+   "id": "ainsi-parlait-zarathoustra",
+   "title": "Ainsi parlait Zarathoustra",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Friedrich Nietzsche",
+   "year": 1883,
+   "hc": "Thus Spoke Zarathustra Nietzsche",
+   "alt": "Also sprach Zarathustra",
+   "pages": 352
+  },
+  {
+   "id": "par-dela-bien-et-mal",
+   "title": "Par-delà bien et mal",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Friedrich Nietzsche",
+   "year": 1886,
+   "hc": "Beyond Good and Evil Nietzsche",
+   "pages": 256
+  },
+  {
+   "id": "le-mythe-de-sisyphe",
+   "title": "Le Mythe de Sisyphe",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Albert Camus",
+   "year": 1942,
+   "hc": "The Myth of Sisyphus Albert Camus",
+   "awards": [
+    "Nobel de littérature"
+   ],
+   "fr": true,
+   "pages": 192
+  },
+  {
+   "id": "l-existentialisme-est-un-humanisme",
+   "title": "L'Existentialisme est un humanisme",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Jean-Paul Sartre",
+   "year": 1946,
+   "hc": "Existentialism Is a Humanism Sartre",
+   "fr": true,
+   "pages": 112
+  },
+  {
+   "id": "le-deuxieme-sexe",
+   "title": "Le Deuxième Sexe",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Simone de Beauvoir",
+   "year": 1949,
+   "hc": "The Second Sex Simone de Beauvoir",
+   "fr": true,
+   "pages": 800
+  },
+  {
+   "id": "les-origines-du-totalitarisme",
+   "title": "Les Origines du totalitarisme",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Hannah Arendt",
+   "year": 1951,
+   "hc": "The Origins of Totalitarianism Hannah Arendt",
+   "pages": 672
+  },
+  {
+   "id": "eichmann-a-jerusalem",
+   "title": "Eichmann à Jérusalem",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Hannah Arendt",
+   "year": 1963,
+   "hc": "Eichmann in Jerusalem Hannah Arendt",
+   "pages": 336
+  },
+  {
+   "id": "surveiller-et-punir",
+   "title": "Surveiller et punir",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Michel Foucault",
+   "year": 1975,
+   "hc": "Discipline and Punish Michel Foucault",
+   "fr": true,
+   "pages": 368
+  },
+  {
+   "id": "le-monde-de-sophie",
+   "title": "Le Monde de Sophie",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Jostein Gaarder",
+   "year": 1991,
+   "hc": "Sophie's World Jostein Gaarder",
+   "alt": "Sophie's World",
+   "pages": 544
+  },
+  {
+   "id": "les-consolations-de-la-philosophie",
+   "title": "Les Consolations de la philosophie",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Alain de Botton",
+   "year": 2000,
+   "hc": "The Consolations of Philosophy Alain de Botton",
+   "pages": 272
+  },
+  {
+   "id": "la-societe-du-spectacle",
+   "title": "La Société du spectacle",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Guy Debord",
+   "year": 1967,
+   "hc": "The Society of the Spectacle Guy Debord",
+   "fr": true,
+   "pages": 224
+  },
+  {
+   "id": "un-rien-peut-tout-changer",
+   "title": "Un rien peut tout changer",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "James Clear",
+   "year": 2018,
+   "hc": "Atomic Habits James Clear",
+   "alt": "Atomic Habits",
+   "pages": 320
+  },
+  {
+   "id": "systeme-1-systeme-2-les-deux-vitesses-de-la-pensee",
+   "title": "Système 1 / Système 2 : Les deux vitesses de la pensée",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Daniel Kahneman",
+   "year": 2011,
+   "hc": "Thinking, Fast and Slow Daniel Kahneman",
+   "alt": "Thinking, Fast and Slow",
+   "awards": [
+    "Nobel d'économie"
+   ],
+   "pages": 512
+  },
+  {
+   "id": "decouvrir-un-sens-a-sa-vie",
+   "title": "Découvrir un sens à sa vie",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Viktor E. Frankl",
+   "year": 1946,
+   "hc": "Man's Search for Meaning Viktor Frankl",
+   "alt": "Man's Search for Meaning",
+   "pages": 176
+  },
+  {
+   "id": "deep-work-retrouver-la-concentration",
+   "title": "Deep Work : Retrouver la concentration",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Cal Newport",
+   "year": 2016,
+   "hc": "Deep Work Cal Newport",
+   "alt": "Deep Work",
+   "pages": 304
+  },
+  {
+   "id": "les-7-habitudes-de-ceux-qui-realisent-tout-ce-qu-ils-entreprennent",
+   "title": "Les 7 Habitudes de ceux qui réalisent tout ce qu'ils entreprennent",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Stephen R. Covey",
+   "year": 1989,
+   "hc": "The 7 Habits of Highly Effective People Stephen Covey",
+   "alt": "The 7 Habits of Highly Effective People",
+   "pages": 432
+  },
+  {
+   "id": "influence-et-manipulation",
+   "title": "Influence et Manipulation",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Robert B. Cialdini",
+   "year": 1984,
+   "hc": "Influence: The Psychology of Persuasion Cialdini",
+   "alt": "Influence",
+   "pages": 336
+  },
+  {
+   "id": "comment-se-faire-des-amis",
+   "title": "Comment se faire des amis",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Dale Carnegie",
+   "year": 1936,
+   "hc": "How to Win Friends and Influence People Dale Carnegie",
+   "alt": "How to Win Friends and Influence People",
+   "pages": 288
+  },
+  {
+   "id": "la-psychologie-de-l-argent",
+   "title": "La Psychologie de l'argent",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Morgan Housel",
+   "year": 2020,
+   "hc": "The Psychology of Money Morgan Housel",
+   "alt": "The Psychology of Money",
+   "pages": 256
+  },
+  {
+   "id": "oser-reussir-changer-d-etat-d-esprit",
+   "title": "Oser réussir : Changer d'état d'esprit",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Carol S. Dweck",
+   "year": 2006,
+   "hc": "Mindset Carol Dweck",
+   "alt": "Mindset",
+   "pages": 320
+  },
+  {
+   "id": "vivre-la-psychologie-du-bonheur-flow",
+   "title": "Vivre : La psychologie du bonheur (Flow)",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Mihaly Csikszentmihalyi",
+   "year": 1990,
+   "hc": "Flow Mihaly Csikszentmihalyi",
+   "alt": "Flow",
+   "pages": 336
+  },
+  {
+   "id": "le-pouvoir-du-moment-present",
+   "title": "Le Pouvoir du moment présent",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Eckhart Tolle",
+   "year": 1997,
+   "hc": "The Power of Now Eckhart Tolle",
+   "alt": "The Power of Now",
+   "pages": 256
+  },
+  {
+   "id": "les-quatre-accords-tolteques",
+   "title": "Les Quatre Accords toltèques",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Don Miguel Ruiz",
+   "year": 1997,
+   "hc": "The Four Agreements Don Miguel Ruiz",
+   "alt": "The Four Agreements",
+   "pages": 160
+  },
+  {
+   "id": "l-art-subtil-de-s-en-foutre",
+   "title": "L'Art subtil de s'en foutre",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Mark Manson",
+   "year": 2016,
+   "hc": "The Subtle Art of Not Giving a F*ck Mark Manson",
+   "alt": "The Subtle Art of Not Giving a F*ck",
+   "pages": 224
+  },
+  {
+   "id": "avoir-le-courage-de-ne-pas-etre-aime",
+   "title": "Avoir le courage de ne pas être aimé",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Ichiro Kishimi, Fumitake Koga",
+   "year": 2013,
+   "hc": "The Courage to Be Disliked Kishimi",
+   "alt": "The Courage to Be Disliked",
+   "pages": 288
+  },
+  {
+   "id": "l-essentialisme",
+   "title": "L'Essentialisme",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Greg McKeown",
+   "year": 2014,
+   "hc": "Essentialism Greg McKeown",
+   "alt": "Essentialism",
+   "pages": 272
+  },
+  {
+   "id": "s-organiser-pour-reussir-gtd",
+   "title": "S'organiser pour réussir (GTD)",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "David Allen",
+   "year": 2001,
+   "hc": "Getting Things Done David Allen",
+   "alt": "Getting Things Done",
+   "pages": 352
+  },
+  {
+   "id": "la-semaine-de-4-heures",
+   "title": "La Semaine de 4 heures",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Tim Ferriss",
+   "year": 2007,
+   "hc": "The 4-Hour Workweek Tim Ferriss",
+   "alt": "The 4-Hour Workweek",
+   "pages": 416
+  },
+  {
+   "id": "l-obstacle-est-le-chemin",
+   "title": "L'Obstacle est le chemin",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Ryan Holiday",
+   "year": 2014,
+   "hc": "The Obstacle Is the Way Ryan Holiday",
+   "alt": "The Obstacle Is the Way",
+   "pages": 224
+  },
+  {
+   "id": "pourquoi-nous-dormons",
+   "title": "Pourquoi nous dormons",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Matthew Walker",
+   "year": 2017,
+   "hc": "Why We Sleep Matthew Walker",
+   "alt": "Why We Sleep",
+   "pages": 368
+  },
+  {
+   "id": "le-corps-n-oublie-rien",
+   "title": "Le Corps n'oublie rien",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Bessel van der Kolk",
+   "year": 2014,
+   "hc": "The Body Keeps the Score Bessel van der Kolk",
+   "alt": "The Body Keeps the Score",
+   "pages": 464
+  },
+  {
+   "id": "les-mots-sont-des-fenetres-communication-nonviolente",
+   "title": "Les Mots sont des fenêtres (Communication NonViolente)",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Marshall B. Rosenberg",
+   "year": 1999,
+   "hc": "Nonviolent Communication Marshall Rosenberg",
+   "alt": "Nonviolent Communication",
+   "pages": 264
+  },
+  {
+   "id": "l-intelligence-emotionnelle",
+   "title": "L'Intelligence émotionnelle",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Daniel Goleman",
+   "year": 1995,
+   "hc": "Emotional Intelligence Daniel Goleman",
+   "alt": "Emotional Intelligence",
+   "pages": 384
+  },
+  {
+   "id": "la-force-des-discrets",
+   "title": "La Force des discrets",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Susan Cain",
+   "year": 2012,
+   "hc": "Quiet Susan Cain",
+   "alt": "Quiet",
+   "pages": 352
+  },
+  {
+   "id": "imparfaits-libres-et-heureux",
+   "title": "Imparfaits, libres et heureux",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Christophe André",
+   "year": 2006,
+   "hc": "Imparfaits, libres et heureux Christophe Andre",
+   "fr": true,
+   "pages": 464
+  },
+  {
+   "id": "mediter-jour-apres-jour",
+   "title": "Méditer, jour après jour",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Christophe André",
+   "year": 2011,
+   "hc": "Mediter jour apres jour Christophe Andre",
+   "fr": true,
+   "pages": 304
+  },
+  {
+   "id": "l-alchimiste",
+   "title": "L'Alchimiste",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Paulo Coelho",
+   "year": 1988,
+   "hc": "The Alchemist Paulo Coelho",
+   "alt": "O Alquimista",
+   "pages": 208
+  },
+  {
+   "id": "pere-riche-pere-pauvre",
+   "title": "Père riche, père pauvre",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Robert T. Kiyosaki",
+   "year": 1997,
+   "hc": "Rich Dad Poor Dad Robert Kiyosaki",
+   "alt": "Rich Dad Poor Dad",
+   "pages": 336
+  },
+  {
+   "id": "les-48-lois-du-pouvoir",
+   "title": "Les 48 Lois du pouvoir",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Robert Greene",
+   "year": 1998,
+   "hc": "The 48 Laws of Power Robert Greene",
+   "alt": "The 48 Laws of Power",
+   "pages": 480
+  },
+  {
+   "id": "l-effet-cumule",
+   "title": "L'Effet cumulé",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Darren Hardy",
+   "year": 2010,
+   "hc": "The Compound Effect Darren Hardy",
+   "alt": "The Compound Effect",
+   "pages": 192
+  },
+  {
+   "id": "miracle-morning",
+   "title": "Miracle Morning",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Hal Elrod",
+   "year": 2012,
+   "hc": "The Miracle Morning Hal Elrod",
+   "alt": "The Miracle Morning",
+   "pages": 208
+  },
+  {
+   "id": "zero-a-un",
+   "title": "Zéro à Un",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Peter Thiel, Blake Masters",
+   "year": 2014,
+   "hc": "Zero to One Peter Thiel",
+   "alt": "Zero to One",
+   "pages": 224
+  },
+  {
+   "id": "ne-coupez-jamais-la-poire-en-deux",
+   "title": "Ne coupez jamais la poire en deux",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Chris Voss",
+   "year": 2016,
+   "hc": "Never Split the Difference Chris Voss",
+   "alt": "Never Split the Difference",
+   "pages": 288
+  },
+  {
+   "id": "le-pouvoir-des-habitudes",
+   "title": "Le Pouvoir des habitudes",
+   "kind": "nonfiction",
+   "category": "devperso",
+   "authors": "Charles Duhigg",
+   "year": 2012,
+   "hc": "The Power of Habit Charles Duhigg",
+   "alt": "The Power of Habit",
+   "pages": 400
+  },
+  {
+   "id": "sapiens-une-breve-histoire-de-l-humanite",
+   "title": "Sapiens : Une brève histoire de l'humanité",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Yuval Noah Harari",
+   "year": 2011,
+   "hc": "Sapiens Yuval Noah Harari",
+   "alt": "Sapiens",
+   "pages": 512
+  },
+  {
+   "id": "de-l-inegalite-parmi-les-societes",
+   "title": "De l'inégalité parmi les sociétés",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Jared Diamond",
+   "year": 1997,
+   "hc": "Guns, Germs, and Steel Jared Diamond",
+   "alt": "Guns, Germs, and Steel",
+   "awards": [
+    "Prix Pulitzer"
+   ],
+   "pages": 528
+  },
+  {
+   "id": "les-routes-de-la-soie",
+   "title": "Les Routes de la soie",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Peter Frankopan",
+   "year": 2015,
+   "hc": "The Silk Roads Peter Frankopan",
+   "alt": "The Silk Roads",
+   "pages": 656
+  },
+  {
+   "id": "spqr-histoire-de-l-ancienne-rome",
+   "title": "SPQR : Histoire de l'ancienne Rome",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Mary Beard",
+   "year": 2015,
+   "hc": "SPQR Mary Beard",
+   "alt": "SPQR",
+   "pages": 608
+  },
+  {
+   "id": "les-somnambules-ete-1914",
+   "title": "Les Somnambules : Été 1914",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Christopher Clark",
+   "year": 2012,
+   "hc": "The Sleepwalkers Christopher Clark",
+   "alt": "The Sleepwalkers",
+   "pages": 720
+  },
+  {
+   "id": "stalingrad",
+   "title": "Stalingrad",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Antony Beevor",
+   "year": 1998,
+   "hc": "Stalingrad Antony Beevor",
+   "pages": 512
+  },
+  {
+   "id": "si-c-est-un-homme",
+   "title": "Si c'est un homme",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Primo Levi",
+   "year": 1947,
+   "hc": "If This Is a Man Primo Levi",
+   "alt": "Se questo è un uomo",
+   "pages": 216
+  },
+  {
+   "id": "le-journal-d-anne-frank",
+   "title": "Le Journal d'Anne Frank",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Anne Frank",
+   "year": 1947,
+   "hc": "The Diary of a Young Girl Anne Frank",
+   "pages": 352
+  },
+  {
+   "id": "l-archipel-du-goulag",
+   "title": "L'Archipel du Goulag",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Alexandre Soljenitsyne",
+   "year": 1973,
+   "hc": "The Gulag Archipelago Solzhenitsyn",
+   "awards": [
+    "Nobel de littérature"
+   ],
+   "pages": 528
+  },
+  {
+   "id": "un-long-chemin-vers-la-liberte",
+   "title": "Un long chemin vers la liberté",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Nelson Mandela",
+   "year": 1994,
+   "hc": "Long Walk to Freedom Nelson Mandela",
+   "alt": "Long Walk to Freedom",
+   "awards": [
+    "Nobel de la paix"
+   ],
+   "pages": 656
+  },
+  {
+   "id": "steve-jobs",
+   "title": "Steve Jobs",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Walter Isaacson",
+   "year": 2011,
+   "hc": "Steve Jobs Walter Isaacson",
+   "pages": 656
+  },
+  {
+   "id": "leonard-de-vinci",
+   "title": "Léonard de Vinci",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Walter Isaacson",
+   "year": 2017,
+   "hc": "Leonardo da Vinci Walter Isaacson",
+   "pages": 624
+  },
+  {
+   "id": "elon-musk",
+   "title": "Elon Musk",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Walter Isaacson",
+   "year": 2023,
+   "hc": "Elon Musk Walter Isaacson",
+   "pages": 688
+  },
+  {
+   "id": "l-art-de-la-victoire",
+   "title": "L'Art de la victoire",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Phil Knight",
+   "year": 2016,
+   "hc": "Shoe Dog Phil Knight",
+   "alt": "Shoe Dog",
+   "pages": 400
+  },
+  {
+   "id": "open",
+   "title": "Open",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Andre Agassi",
+   "year": 2009,
+   "hc": "Open Andre Agassi",
+   "pages": 400
+  },
+  {
+   "id": "une-education",
+   "title": "Une éducation",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Tara Westover",
+   "year": 2018,
+   "hc": "Educated Tara Westover",
+   "alt": "Educated",
+   "pages": 352
+  },
+  {
+   "id": "devenir",
+   "title": "Devenir",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Michelle Obama",
+   "year": 2018,
+   "hc": "Becoming Michelle Obama",
+   "alt": "Becoming",
+   "pages": 448
+  },
+  {
+   "id": "une-terre-promise",
+   "title": "Une terre promise",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Barack Obama",
+   "year": 2020,
+   "hc": "A Promised Land Barack Obama",
+   "alt": "A Promised Land",
+   "pages": 768
+  },
+  {
+   "id": "voyage-au-bout-de-la-solitude",
+   "title": "Voyage au bout de la solitude",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Jon Krakauer",
+   "year": 1996,
+   "hc": "Into the Wild Jon Krakauer",
+   "alt": "Into the Wild",
+   "pages": 224
+  },
+  {
+   "id": "tragedie-a-l-everest",
+   "title": "Tragédie à l'Everest",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Jon Krakauer",
+   "year": 1997,
+   "hc": "Into Thin Air Jon Krakauer",
+   "alt": "Into Thin Air",
+   "pages": 336
+  },
+  {
+   "id": "l-etrange-defaite",
+   "title": "L'Étrange Défaite",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Marc Bloch",
+   "year": 1946,
+   "hc": "Strange Defeat Marc Bloch",
+   "fr": true,
+   "pages": 240
+  },
+  {
+   "id": "gengis-khan-et-la-naissance-du-monde-moderne",
+   "title": "Gengis Khan et la naissance du monde moderne",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Jack Weatherford",
+   "year": 2004,
+   "hc": "Genghis Khan and the Making of the Modern World Weatherford",
+   "pages": 352
+  },
+  {
+   "id": "la-conquete-de-l-amerique",
+   "title": "La Conquête de l'Amérique",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Tzvetan Todorov",
+   "year": 1982,
+   "hc": "The Conquest of America Tzvetan Todorov",
+   "fr": true,
+   "pages": 352
+  },
+  {
+   "id": "les-croisades-vues-par-les-arabes",
+   "title": "Les Croisades vues par les Arabes",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Amin Maalouf",
+   "year": 1983,
+   "hc": "The Crusades Through Arab Eyes Amin Maalouf",
+   "fr": true,
+   "pages": 320
+  },
+  {
+   "id": "la-fin-de-l-homme-rouge",
+   "title": "La Fin de l'homme rouge",
+   "kind": "nonfiction",
+   "category": "histoire",
+   "authors": "Svetlana Alexievitch",
+   "year": 2013,
+   "hc": "Secondhand Time Svetlana Alexievich",
+   "awards": [
+    "Nobel de littérature"
+   ],
+   "pages": 544
+  },
+  {
+   "id": "une-breve-histoire-du-temps",
+   "title": "Une brève histoire du temps",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Stephen Hawking",
+   "year": 1988,
+   "hc": "A Brief History of Time Stephen Hawking",
+   "alt": "A Brief History of Time",
+   "pages": 256
+  },
+  {
+   "id": "cosmos",
+   "title": "Cosmos",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Carl Sagan",
+   "year": 1980,
+   "hc": "Cosmos Carl Sagan",
+   "pages": 384
+  },
+  {
+   "id": "une-histoire-de-tout-ou-presque",
+   "title": "Une histoire de tout, ou presque…",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Bill Bryson",
+   "year": 2003,
+   "hc": "A Short History of Nearly Everything Bill Bryson",
+   "alt": "A Short History of Nearly Everything",
+   "pages": 544
+  },
+  {
+   "id": "le-gene-egoiste",
+   "title": "Le Gène égoïste",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Richard Dawkins",
+   "year": 1976,
+   "hc": "The Selfish Gene Richard Dawkins",
+   "alt": "The Selfish Gene",
+   "pages": 384
+  },
+  {
+   "id": "l-origine-des-especes",
+   "title": "L'Origine des espèces",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Charles Darwin",
+   "year": 1859,
+   "hc": "On the Origin of Species Charles Darwin",
+   "pages": 512
+  },
+  {
+   "id": "sept-breves-lecons-de-physique",
+   "title": "Sept brèves leçons de physique",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Carlo Rovelli",
+   "year": 2014,
+   "hc": "Seven Brief Lessons on Physics Carlo Rovelli",
+   "pages": 96
+  },
+  {
+   "id": "l-ordre-du-temps",
+   "title": "L'Ordre du temps",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Carlo Rovelli",
+   "year": 2017,
+   "hc": "The Order of Time Carlo Rovelli",
+   "pages": 240
+  },
+  {
+   "id": "astrophysique-pour-gens-presses",
+   "title": "Astrophysique pour gens pressés",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Neil deGrasse Tyson",
+   "year": 2017,
+   "hc": "Astrophysics for People in a Hurry Neil deGrasse Tyson",
+   "alt": "Astrophysics for People in a Hurry",
+   "pages": 224
+  },
+  {
+   "id": "l-homme-qui-prenait-sa-femme-pour-un-chapeau",
+   "title": "L'Homme qui prenait sa femme pour un chapeau",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Oliver Sacks",
+   "year": 1985,
+   "hc": "The Man Who Mistook His Wife for a Hat Oliver Sacks",
+   "pages": 256
+  },
+  {
+   "id": "le-bug-humain",
+   "title": "Le Bug humain",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Sébastien Bohler",
+   "year": 2019,
+   "hc": "Le Bug humain Sebastien Bohler",
+   "fr": true,
+   "pages": 272
+  },
+  {
+   "id": "et-si",
+   "title": "Et si… ?",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Randall Munroe",
+   "year": 2014,
+   "hc": "What If? Randall Munroe",
+   "alt": "What If?",
+   "pages": 320
+  },
+  {
+   "id": "factfulness",
+   "title": "Factfulness",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Hans Rosling",
+   "year": 2018,
+   "hc": "Factfulness Hans Rosling",
+   "pages": 352
+  },
+  {
+   "id": "le-cygne-noir",
+   "title": "Le Cygne noir",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Nassim Nicholas Taleb",
+   "year": 2007,
+   "hc": "The Black Swan Nassim Nicholas Taleb",
+   "alt": "The Black Swan",
+   "pages": 448
+  },
+  {
+   "id": "antifragile",
+   "title": "Antifragile",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Nassim Nicholas Taleb",
+   "year": 2012,
+   "hc": "Antifragile Nassim Nicholas Taleb",
+   "pages": 544
+  },
+  {
+   "id": "freakonomics",
+   "title": "Freakonomics",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Steven D. Levitt, Stephen J. Dubner",
+   "year": 2005,
+   "hc": "Freakonomics Levitt Dubner",
+   "pages": 320
+  },
+  {
+   "id": "le-capital-au-xxie-siecle",
+   "title": "Le Capital au XXIe siècle",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Thomas Piketty",
+   "year": 2013,
+   "hc": "Capital in the Twenty-First Century Thomas Piketty",
+   "fr": true,
+   "pages": 976
+  },
+  {
+   "id": "pourquoi-les-nations-echouent",
+   "title": "Pourquoi les nations échouent",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Daron Acemoglu, James A. Robinson",
+   "year": 2012,
+   "hc": "Why Nations Fail Acemoglu",
+   "alt": "Why Nations Fail",
+   "awards": [
+    "Nobel d'économie"
+   ],
+   "pages": 544
+  },
+  {
+   "id": "homo-deus-une-breve-histoire-de-l-avenir",
+   "title": "Homo Deus : Une brève histoire de l'avenir",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Yuval Noah Harari",
+   "year": 2015,
+   "hc": "Homo Deus Yuval Noah Harari",
+   "alt": "Homo Deus",
+   "pages": 464
+  },
+  {
+   "id": "21-lecons-pour-le-xxie-siecle",
+   "title": "21 leçons pour le XXIe siècle",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Yuval Noah Harari",
+   "year": 2018,
+   "hc": "21 Lessons for the 21st Century Yuval Noah Harari",
+   "pages": 384
+  },
+  {
+   "id": "la-sixieme-extinction",
+   "title": "La Sixième Extinction",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Elizabeth Kolbert",
+   "year": 2014,
+   "hc": "The Sixth Extinction Elizabeth Kolbert",
+   "alt": "The Sixth Extinction",
+   "awards": [
+    "Prix Pulitzer"
+   ],
+   "pages": 336
+  },
+  {
+   "id": "la-vie-secrete-des-arbres",
+   "title": "La Vie secrète des arbres",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Peter Wohlleben",
+   "year": 2015,
+   "hc": "The Hidden Life of Trees Peter Wohlleben",
+   "pages": 272
+  },
+  {
+   "id": "printemps-silencieux",
+   "title": "Printemps silencieux",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Rachel Carson",
+   "year": 1962,
+   "hc": "Silent Spring Rachel Carson",
+   "alt": "Silent Spring",
+   "pages": 368
+  },
+  {
+   "id": "godel-escher-bach-les-brins-d-une-guirlande-eternelle",
+   "title": "Gödel, Escher, Bach : Les Brins d'une Guirlande Éternelle",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Douglas Hofstadter",
+   "year": 1979,
+   "hc": "Godel, Escher, Bach Douglas Hofstadter",
+   "awards": [
+    "Prix Pulitzer"
+   ],
+   "pages": 824
+  },
+  {
+   "id": "l-age-du-capitalisme-de-surveillance",
+   "title": "L'Âge du capitalisme de surveillance",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Shoshana Zuboff",
+   "year": 2019,
+   "hc": "The Age of Surveillance Capitalism Shoshana Zuboff",
+   "pages": 704
+  },
+  {
+   "id": "superintelligence",
+   "title": "Superintelligence",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Nick Bostrom",
+   "year": 2014,
+   "hc": "Superintelligence Nick Bostrom",
+   "pages": 352
+  },
+  {
+   "id": "la-richesse-des-nations",
+   "title": "La Richesse des nations",
+   "kind": "nonfiction",
+   "category": "sciences",
+   "authors": "Adam Smith",
+   "year": 1776,
+   "hc": "The Wealth of Nations Adam Smith",
+   "pages": 640
+  }
+ ]
+}
