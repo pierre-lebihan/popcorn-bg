@@ -29,6 +29,7 @@ import requests
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 REF = ROOT_DIR / "data" / "novels_referentiel.json"
+BD_REF = ROOT_DIR / "data" / "bd_referentiel.json"
 CACHE_PATH = ROOT_DIR / ".cache" / "novels_enrich.json"
 
 HARDCOVER = "https://api.hardcover.app/v1/graphql"
@@ -44,9 +45,18 @@ STOP = {
 BAD_TITLE_HINTS = (
     "summary of", "study guide", "workbook", "book review", "analysis of",
     "cliff notes", "sparknotes", "box set", "boxed set", "omnibus", "coloring book",
-    "trivia", "quiz", "companion guide",
+    "trivia", "quiz", "companion guide", "complete collection", "complete series",
 )
-COMIC_GENRES = {"comics", "manga", "graphic novels", "graphic novel", "manhwa", "webtoon"}
+COMIC_GENRES = {
+    "comics", "comic", "comic book", "comic books", "manga", "graphic novels", "graphic novel",
+    "comics & graphic novels", "manhwa", "webtoon", "bande dessinee", "bande dessinée",
+    "sequential art", "superheroes",
+}
+COMIC_TITLE_RE = re.compile(r"\bvol\.?\s*\d+\b|\bbatman\b|\bspider-?man\b|\bx-men\b", re.I)
+COMIC_DESC_RE = re.compile(
+    r"(?<!adapted into a )(?<!into a )\b(graphic novels?|comic books?|comic strips?|manga series|webtoon)\b",
+    re.I,
+)
 
 HC_SEARCH = """
 query ($q: String!) {
@@ -315,10 +325,69 @@ def extract_cached_genres(cached_tags) -> list[str]:
     return []
 
 
+def extract_all_cached_tags(cached_tags) -> list[str]:
+    if not cached_tags:
+        return []
+    out: list[str] = []
+    if isinstance(cached_tags, dict):
+        for vals in cached_tags.values():
+            if isinstance(vals, list):
+                for g in vals:
+                    out.append(g.get("tag") if isinstance(g, dict) else str(g))
+    elif isinstance(cached_tags, list):
+        for g in cached_tags:
+            out.append(g.get("tag") if isinstance(g, dict) else str(g))
+    return [x for x in out if x]
+
+
+def author_lastnames(authors: str) -> set[str]:
+    out: set[str] = set()
+    for part in (authors or "").split(","):
+        words = [w for w in re.split(r"[^a-z0-9]+", norm_text(part)) if len(w) >= 3]
+        if words:
+            out.add(words[-1])
+    return out
+
+
+def load_bd_exclusions() -> list[tuple[list[set[str]], set[str]]]:
+    """Charge le référentiel BD & comics pour éviter tout doublon dans Romans & Essais (Maus, Watchmen, Saga…)."""
+    if not BD_REF.exists():
+        return []
+    try:
+        bd_titles = json.loads(BD_REF.read_text(encoding="utf-8")).get("titles") or []
+    except Exception:
+        return []
+    pairs: list[tuple[list[set[str]], set[str]]] = []
+    for it in bd_titles:
+        variants = []
+        for field in ("title", "hc"):
+            toks = norm_tokens(it.get(field) or "")
+            if toks:
+                variants.append(toks)
+        lastnames = author_lastnames(it.get("authors") or "")
+        if variants and lastnames:
+            pairs.append((variants, lastnames))
+    return pairs
+
+
+def is_in_bd_shelf(title: str, authors: str, bd_exclusions: list[tuple[list[set[str]], set[str]]]) -> bool:
+    tt = norm_tokens(title)
+    al = author_lastnames(authors)
+    if not tt or not al:
+        return False
+    for variants, bd_last in bd_exclusions:
+        if not (al & bd_last):
+            continue
+        if any(v <= tt for v in variants):
+            return True
+    return False
+
+
 def discover_hardcover_books(token: str, existing_slugs: set[str], existing_keys: set[tuple[str, str]]) -> list[dict]:
     discovered: list[dict] = []
     seen_slugs = set(existing_slugs)
     seen_keys = set(existing_keys)
+    bd_exclusions = load_bd_exclusions()
     print("🔎 Découverte des livres les mieux notés sur Hardcover par catégorie…", file=sys.stderr)
     for tag, cat, min_votes, lim in DISCOVER_SEGMENTS:
         try:
@@ -330,20 +399,26 @@ def discover_hardcover_books(token: str, existing_slugs: set[str], existing_keys
                 title = str(b.get("title") or "").strip()
                 if not title or not slug or slug in seen_slugs:
                     continue
-                if is_knockoff(title, ""):
+                if is_knockoff(title, "") or COMIC_TITLE_RE.search(title):
                     continue
                 pages = int(b.get("pages") or 0)
                 if 0 < pages < 40:
                     continue
-                raw_genres = extract_cached_genres(b.get("cached_tags"))
-                if is_comic_doc(raw_genres):
+                all_tags = extract_all_cached_tags(b.get("cached_tags"))
+                if is_comic_doc(all_tags):
                     continue
+                desc_clean = clean_text(b.get("description"))
+                if COMIC_DESC_RE.search(desc_clean):
+                    continue
+                raw_genres = extract_cached_genres(b.get("cached_tags"))
                 authors = ", ".join(
                     c["author"]["name"]
                     for c in (b.get("contributions") or [])
                     if isinstance(c, dict) and isinstance(c.get("author"), dict) and c["author"].get("name")
                 )
                 if not authors:
+                    continue
+                if is_in_bd_shelf(title, authors, bd_exclusions):
                     continue
                 key = (slugify(title), slugify(authors.split(",")[0]))
                 if key in seen_keys:
@@ -367,7 +442,7 @@ def discover_hardcover_books(token: str, existing_slugs: set[str], existing_keys
                     "usersCount": int(b.get("users_count") or 0),
                     "cover": img.get("url") or "" if isinstance(img, dict) else "",
                     "raw_genres": raw_genres,
-                    "description_en": clean_text(b.get("description")),
+                    "description_en": desc_clean,
                 })
                 added += 1
             print(f"  + {added:2d} titres découverts ({tag} → {cat})", file=sys.stderr)
