@@ -77,7 +77,7 @@ def log(*a):
     print(*a, file=sys.stderr, flush=True)
 
 
-def http(method: str, url: str, *, retries: int = 4, **kw) -> requests.Response:
+def http(method: str, url: str, *, retries: int = 4, backoff: int = 10, **kw) -> requests.Response:
     kw.setdefault("timeout", 30)
     headers = {"User-Agent": UA, "Accept": "application/json", **kw.pop("headers", {})}
     last = None
@@ -86,12 +86,12 @@ def http(method: str, url: str, *, retries: int = 4, **kw) -> requests.Response:
             r = requests.request(method, url, headers=headers, **kw)
         except requests.RequestException as e:
             last = e
-            time.sleep(3 * (attempt + 1))
+            time.sleep(min(15, 2 * (attempt + 1)))
             continue
         if r.status_code == 429 or r.status_code >= 500:
             last = RuntimeError(f"HTTP {r.status_code} {url[:80]}")
             log(f"  … HTTP {r.status_code} sur {url[:60]}, nouvel essai")
-            time.sleep(min(60, 10 * (attempt + 1)))
+            time.sleep(min(45, backoff * (attempt + 1)))
             continue
         r.raise_for_status()
         return r
@@ -151,41 +151,52 @@ def gp_products(ids: list[str], market: str, deadline: float = 0) -> dict[str, d
     headers = {"ms-cv": "cv", "calling-app-name": "popcorn-bg", "calling-app-version": "1.0",
                "Content-Type": "application/json"}
     out: dict[str, dict] = {}
-    batches = [ids[i:i + 50] for i in range(0, len(ids), 50)]
+    batch_size = 25
+    batches = [ids[i:i + batch_size] for i in range(0, len(ids), batch_size)]
 
     def fetch(batch: list[str]) -> dict:
         if deadline and time.time() > deadline:
             return {}
         try:
-            r = http("POST", url, params=params, headers=headers, json={"Products": batch})
+            r = http("POST", url, params=params, headers=headers, json={"Products": batch}, retries=3, backoff=4, timeout=25)
             return (r.json() or {}).get("Products") or {}
         except Exception as e:  # noqa: BLE001
             log(f"  ⚠️ lot catalogue abandonné : {str(e)[:100]}")
             return {}
 
-    # 4 lots en parallèle : en série, l'export dépasse parfois 25 min quand le serveur répond lentement (504)
+    # Lots de 25 en parallèle (évite les 504 sur des lots de 50 trop lourds côté Microsoft)
     done = 0
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=6) as pool:
         for res in pool.map(fetch, batches):
             out.update(res)
             done += 1
-            if done % 10 == 0 or done == len(batches):
-                log(f"  catalogue {min(done * 50, len(ids))}/{len(ids)}")
-        time.sleep(0.3)
+            if done % 20 == 0 or done == len(batches):
+                log(f"  catalogue {min(done * batch_size, len(ids))}/{len(ids)}")
     return out
 
 
 def display_products(ids: list[str], market: str) -> dict[str, dict]:
     out: dict[str, dict] = {}
-    for i in range(0, len(ids), 20):
-        batch = ids[i:i + 20]
-        r = http("GET", DISPLAY, params={"bigIds": ",".join(batch), "market": market,
-                                         "languages": "fr-fr,en-us", "MS-CV": "popcorn.1"})
-        for p in (r.json() or {}).get("Products") or []:
-            out[p.get("ProductId")] = p
-        if i % 200 == 0:
-            log(f"  fiches {min(i + 20, len(ids))}/{len(ids)}")
-        time.sleep(0.3)
+    batches = [ids[i:i + 20] for i in range(0, len(ids), 20)]
+
+    def fetch(batch: list[str]) -> list[dict]:
+        try:
+            r = http("GET", DISPLAY, params={"bigIds": ",".join(batch), "market": market,
+                                             "languages": "fr-fr,en-us", "MS-CV": "popcorn.1"}, retries=3, backoff=4)
+            return (r.json() or {}).get("Products") or []
+        except Exception as e:  # noqa: BLE001
+            log(f"  ⚠️ lot fiches abandonné : {str(e)[:100]}")
+            return []
+
+    done = 0
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        for prods in pool.map(fetch, batches):
+            for p in prods:
+                if p.get("ProductId"):
+                    out[p["ProductId"]] = p
+            done += 1
+            if done % 15 == 0 or done == len(batches):
+                log(f"  fiches {min(done * 20, len(ids))}/{len(ids)}")
     return out
 
 

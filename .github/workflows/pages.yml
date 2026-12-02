@@ -4,9 +4,23 @@ on:
   push:
     branches: ["main"]
   workflow_dispatch:
+    inputs:
+      scope:
+        description: "Catalogues à régénérer (all par défaut)"
+        required: false
+        default: "all"
+        type: choice
+        options:
+          - all
+          - novels
+          - games
+          - bd
+          - books
+          - tmdb
+          - platforms
+          - none
   schedule:
-    # Rafraîchit automatiquement la liste tous les matins à 05h30 UTC avec les dernières notes IMDb & ton compte TMDB
-    # (et le classement mangas & webtoons AniList, et le catalogue Game Pass cloud)
+    # Rafraîchit automatiquement tous les catalogues chaque matin à 05h30 UTC
     - cron: "30 5 * * *"
 
 permissions:
@@ -18,6 +32,9 @@ concurrency:
   group: "pages"
   cancel-in-progress: false
 
+env:
+  PAGES_BASE: "https://pierre-lebihan.github.io/popcorn-bg"
+
 jobs:
   build-and-deploy:
     environment:
@@ -27,6 +44,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
 
       - name: Check TMDB secrets
         id: check_secrets
@@ -40,14 +59,54 @@ jobs:
             echo "enabled=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Plan catalogue rebuilds
+        id: plan
+        run: |
+          EVENT="${{ github.event_name }}"
+          SCOPE="${{ inputs.scope || 'all' }}"
+          tmdb=false; books=false; bd=false; novels=false; games=false; platforms=false
+
+          if [ "$EVENT" = "schedule" ] || { [ "$EVENT" = "workflow_dispatch" ] && [ "$SCOPE" = "all" ]; }; then
+            tmdb=true; books=true; bd=true; novels=true; games=true; platforms=true
+          elif [ "$EVENT" = "workflow_dispatch" ]; then
+            case "$SCOPE" in
+              tmdb) tmdb=true ;;
+              books) books=true ;;
+              bd) bd=true ;;
+              novels) novels=true ;;
+              games) games=true ;;
+              platforms) platforms=true ;;
+            esac
+          else
+            # Sur push : on ne relance que les exports dont le script / référentiel a changé.
+            # Les autres catalogues sont repris en 1 seconde depuis GitHub Pages.
+            BEFORE="${{ github.event.before }}"
+            if [ -n "$BEFORE" ] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+              CHANGED=$(git diff --name-only "$BEFORE" "${{ github.sha }}")
+            else
+              CHANGED=$(git diff --name-only HEAD~1 HEAD 2>/dev/null || true)
+            fi
+            echo "Fichiers modifiés :"
+            echo "$CHANGED"
+            echo "$CHANGED" | grep -qE '^scripts/(tmdb_top50|export_web)\.py$' && tmdb=true || true
+            echo "$CHANGED" | grep -qE '^scripts/export_books\.py$' && books=true || true
+            echo "$CHANGED" | grep -qE '^(scripts/export_bd\.py|data/bd_referentiel\.json)$' && bd=true || true
+            echo "$CHANGED" | grep -qE '^(scripts/export_novels\.py|data/novels_referentiel\.json)$' && novels=true || true
+            echo "$CHANGED" | grep -qE '^scripts/export_games\.py$' && games=true || true
+            echo "$CHANGED" | grep -qE '^(scripts/export_(steam_mac|platform_games)\.py|docs/platform-games\.json)$' && platforms=true || true
+          fi
+
+          for k in tmdb books bd novels games platforms; do
+            echo "$k=${!k}" >> "$GITHUB_OUTPUT"
+            echo "  $k=${!k}"
+          done
+
       - name: Setup Python
-        if: steps.check_secrets.outputs.enabled == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
 
-      - name: Cache IMDb & TMDB datasets
-        if: steps.check_secrets.outputs.enabled == 'true'
+      - name: Cache IMDb, TMDB & Lecture datasets
         uses: actions/cache@v4
         with:
           path: .cache
@@ -55,7 +114,17 @@ jobs:
           restore-keys: |
             tmdb-imdb-cache-${{ runner.os }}-
 
-      - name: Rebuild docs/data.json from TMDB + IMDb
+      - name: Install Python dependencies
+        if: >-
+          steps.plan.outputs.tmdb == 'true' ||
+          steps.plan.outputs.books == 'true' ||
+          steps.plan.outputs.bd == 'true' ||
+          steps.plan.outputs.novels == 'true' ||
+          steps.plan.outputs.games == 'true' ||
+          steps.plan.outputs.platforms == 'true'
+        run: pip install -r requirements.txt
+
+      - name: Films & séries (TMDB + IMDb)
         if: steps.check_secrets.outputs.enabled == 'true'
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
@@ -63,42 +132,49 @@ jobs:
           TMDB_WATCH_REGION: ${{ vars.TMDB_WATCH_REGION || 'BG' }}
           TMDB_WATCH_PROVIDER_IDS: ${{ vars.TMDB_WATCH_PROVIDER_IDS || '8,119,350' }}
         run: |
-          pip install -r requirements.txt
-          python scripts/export_web.py --out docs/data.json
+          if [ "${{ steps.plan.outputs.tmdb }}" = "true" ]; then
+            python scripts/export_web.py --out docs/data.json
+          else
+            echo "⏩ Réutilisation de data.json déjà publié"
+            curl -fsS -o docs/data.json "$PAGES_BASE/data.json" || true
+          fi
 
-      - name: Setup Python (Lecture)
-        if: steps.check_secrets.outputs.enabled != 'true'
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Rebuild docs/books.json from AniList (mangas & webtoons)
-        # Indépendant des secrets TMDB : l'API AniList est publique. En cas d'échec, on garde le books.json existant.
+      - name: Mangas & webtoons (AniList)
         continue-on-error: true
         run: |
-          pip install -r requirements.txt
-          python scripts/export_books.py --out docs/books.json
+          if [ "${{ steps.plan.outputs.books }}" != "true" ] && curl -fsS --remove-on-error -o docs/books.json "$PAGES_BASE/books.json"; then
+            echo "⏩ Réutilisation de books.json déjà publié"
+          else
+            pip install -q -r requirements.txt
+            python scripts/export_books.py --out docs/books.json || curl -fsS --remove-on-error -o docs/books.json "$PAGES_BASE/books.json" || true
+          fi
 
-      - name: Export BD & comics (référentiel + Hardcover)
+      - name: BD & comics (référentiel + Hardcover)
         continue-on-error: true
         env:
           HARDCOVER_TOKEN: ${{ secrets.HARDCOVER_TOKEN }}
         run: |
-          pip install -r requirements.txt
-          python scripts/export_bd.py --out docs/bd.json
+          if [ "${{ steps.plan.outputs.bd }}" != "true" ] && curl -fsS --remove-on-error -o docs/bd.json "$PAGES_BASE/bd.json"; then
+            echo "⏩ Réutilisation de bd.json déjà publié"
+          else
+            pip install -q -r requirements.txt
+            python scripts/export_bd.py --out docs/bd.json || curl -fsS --remove-on-error -o docs/bd.json "$PAGES_BASE/bd.json" || true
+          fi
 
-      - name: Export Romans & Essais (référentiel FR + Hardcover + Wikipédia FR)
+      - name: Romans & Essais (référentiel FR + Hardcover + Wikipédia FR)
         continue-on-error: true
         timeout-minutes: 15
         env:
           HARDCOVER_TOKEN: ${{ secrets.HARDCOVER_TOKEN }}
         run: |
-          pip install -r requirements.txt
-          python -u scripts/export_novels.py --out docs/novels.json || curl -fsS -o docs/novels.json https://pierre-lebihan.github.io/popcorn-bg/novels.json || true
+          if [ "${{ steps.plan.outputs.novels }}" != "true" ] && curl -fsS --remove-on-error -o docs/novels.json "$PAGES_BASE/novels.json"; then
+            echo "⏩ Réutilisation de novels.json déjà publié"
+          else
+            pip install -q -r requirements.txt
+            python -u scripts/export_novels.py --out docs/novels.json || curl -fsS --remove-on-error -o docs/novels.json "$PAGES_BASE/novels.json" || true
+          fi
 
-      - name: Export Game Pass cloud (catalogue Xbox + avis Steam + IGDB optionnel)
-        # Endpoints publics Microsoft et Steam, sans clé. En cas d'échec, l'app garde l'ancien games.json :
-        # on repart de la version publiée pour ne pas publier un onglet vide.
+      - name: Game Pass cloud (catalogue Xbox + avis Steam + IGDB optionnel)
         continue-on-error: true
         timeout-minutes: 32
         env:
@@ -106,23 +182,37 @@ jobs:
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
         run: |
-          pip install -r requirements.txt
-          STEAM_BUDGET_MIN=20 EXPORT_MAX_MIN=25 timeout 29m python -u scripts/export_games.py --out docs/games.json || curl -fsS -o docs/games.json https://pierre-lebihan.github.io/popcorn-bg/games.json || true
+          if [ "${{ steps.plan.outputs.games }}" != "true" ] && curl -fsS --remove-on-error -o docs/games.json "$PAGES_BASE/games.json"; then
+            echo "⏩ Réutilisation de games.json déjà publié"
+          else
+            pip install -q -r requirements.txt
+            STEAM_BUDGET_MIN=20 EXPORT_MAX_MIN=25 timeout 29m python -u scripts/export_games.py --out docs/games.json || curl -fsS --remove-on-error -o docs/games.json "$PAGES_BASE/games.json" || true
+          fi
 
-      - name: Vérifier la compatibilité Apple Silicon sur Steam
+      - name: Compatibilité Apple Silicon sur Steam
         continue-on-error: true
         timeout-minutes: 4
         run: |
-          python scripts/export_steam_mac.py || curl -fsS -o docs/steam-mac.json https://pierre-lebihan.github.io/popcorn-bg/steam-mac.json
+          if [ "${{ steps.plan.outputs.platforms }}" != "true" ] && curl -fsS --remove-on-error -o docs/steam-mac.json "$PAGES_BASE/steam-mac.json"; then
+            echo "⏩ Réutilisation de steam-mac.json déjà publié"
+          else
+            pip install -q -r requirements.txt
+            python scripts/export_steam_mac.py || curl -fsS --remove-on-error -o docs/steam-mac.json "$PAGES_BASE/steam-mac.json" || true
+          fi
 
-      - name: Exporter les catalogues Mac et mobiles
+      - name: Catalogues Mac et mobiles
         continue-on-error: true
         timeout-minutes: 7
         env:
           TWITCH_CLIENT_ID: ${{ secrets.TWITCH_CLIENT_ID }}
           TWITCH_CLIENT_SECRET: ${{ secrets.TWITCH_CLIENT_SECRET }}
         run: |
-          timeout 6m python scripts/export_platform_games.py || curl -fsS --remove-on-error -o docs/platform-catalog.json https://pierre-lebihan.github.io/popcorn-bg/platform-catalog.json
+          if [ "${{ steps.plan.outputs.platforms }}" != "true" ] && curl -fsS --remove-on-error -o docs/platform-catalog.json "$PAGES_BASE/platform-catalog.json"; then
+            echo "⏩ Réutilisation de platform-catalog.json déjà publié"
+          else
+            pip install -q -r requirements.txt
+            timeout 6m python scripts/export_platform_games.py || curl -fsS --remove-on-error -o docs/platform-catalog.json "$PAGES_BASE/platform-catalog.json" || true
+          fi
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

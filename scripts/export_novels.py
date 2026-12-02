@@ -67,7 +67,7 @@ query ($tag: String!, $minVotes: Int!, $limit: Int!) {
         }
       }
     }
-    order_by: { ratings_count: desc }
+    order_by: { rating: desc }
     limit: $limit
   ) {
     id
@@ -89,20 +89,23 @@ query ($tag: String!, $minVotes: Int!, $limit: Int!) {
 """
 
 # (tag Hardcover, catégorie interne, min ratings_count, limit)
+# Tri par meilleure note (rating: desc) avec seuil minimal de votes par catégorie :
+# arbitrage intemporel basé sur la qualité, indépendant de la récence ou des trends.
 DISCOVER_SEGMENTS = [
-    ("Classics", "litterature", 2000, 15),
-    ("Historical Fiction", "historique", 1200, 18),
-    ("Science Fiction", "sff", 2000, 15),
-    ("Fantasy", "sff", 2500, 15),
-    ("Thriller", "polar", 1500, 15),
-    ("Mystery", "polar", 1500, 12),
-    ("Philosophy", "philo", 400, 18),
-    ("Self-Help", "devperso", 600, 18),
-    ("Psychology", "devperso", 600, 15),
-    ("History", "histoire", 600, 18),
-    ("Biography", "histoire", 600, 12),
-    ("Science", "sciences", 500, 18),
-    ("Economics", "sciences", 250, 10),
+    ("Classics", "litterature", 250, 90),
+    ("Literature", "litterature", 200, 60),
+    ("Historical Fiction", "historique", 200, 90),
+    ("Science Fiction", "sff", 350, 90),
+    ("Fantasy", "sff", 400, 90),
+    ("Thriller", "polar", 250, 75),
+    ("Mystery", "polar", 250, 75),
+    ("Philosophy", "philo", 80, 90),
+    ("Self-Help", "devperso", 150, 80),
+    ("Psychology", "devperso", 120, 80),
+    ("History", "histoire", 120, 90),
+    ("Biography", "histoire", 150, 70),
+    ("Science", "sciences", 100, 90),
+    ("Economics", "sciences", 60, 60),
 ]
 
 GENRE_FR = {
@@ -316,7 +319,7 @@ def discover_hardcover_books(token: str, existing_slugs: set[str], existing_keys
     discovered: list[dict] = []
     seen_slugs = set(existing_slugs)
     seen_keys = set(existing_keys)
-    print("🔎 Découverte de titres populaires sur Hardcover par catégorie…", file=sys.stderr)
+    print("🔎 Découverte des livres les mieux notés sur Hardcover par catégorie…", file=sys.stderr)
     for tag, cat, min_votes, lim in DISCOVER_SEGMENTS:
         try:
             data = hc_post(token, HC_DISCOVER_BY_TAG, {"tag": tag, "minVotes": min_votes, "limit": lim})
@@ -328,6 +331,9 @@ def discover_hardcover_books(token: str, existing_slugs: set[str], existing_keys
                 if not title or not slug or slug in seen_slugs:
                     continue
                 if is_knockoff(title, ""):
+                    continue
+                pages = int(b.get("pages") or 0)
+                if 0 < pages < 40:
                     continue
                 raw_genres = extract_cached_genres(b.get("cached_tags"))
                 if is_comic_doc(raw_genres):
@@ -464,52 +470,62 @@ def wiki_search_one(title: str, author: str) -> dict | None:
     return None
 
 
-def wiki_en_to_fr(title_en: str, author: str) -> dict | None:
-    """Pour un livre découvert en anglais sur Hardcover, tente de trouver sa page Wikipédia FR."""
-    last = author.split(",")[0].strip().split()[-1] if author else ""
-    try:
-        r = SESSION.get(
-            WIKI_EN,
-            params={
-                "action": "query",
-                "format": "json",
-                "list": "search",
-                "srsearch": f'"{title_en}" {last} book',
-                "srlimit": 2,
-            },
-            timeout=15,
-        )
-        r.raise_for_status()
-        hits = (r.json().get("query") or {}).get("search") or []
-        if not hits:
-            return None
-        en_title = hits[0]["title"]
-        r2 = SESSION.get(
-            WIKI_EN,
-            params={
-                "action": "query",
-                "format": "json",
-                "titles": en_title,
-                "prop": "langlinks",
-                "lllang": "fr",
-                "redirects": 1,
-            },
-            timeout=15,
-        )
-        r2.raise_for_status()
-        for p in ((r2.json().get("query") or {}).get("pages") or {}).values():
-            lls = p.get("langlinks") or []
-            if lls and lls[0].get("*"):
-                fr_page = lls[0]["*"]
-                res = wiki_batch_fetch([fr_page])
-                if fr_page in res:
-                    # Nettoyer "(roman)" / "(livre)" du titre affiché
-                    clean_fr = re.sub(r"\s*\((roman|livre|essai|récit|nouvelle|cycle|trilogie|série)[^)]*\)\s*$", "", fr_page, flags=re.I)
-                    res[fr_page]["frTitle"] = clean_fr.strip()
-                    return res[fr_page]
-    except Exception:
-        pass
-    return None
+def wiki_en_to_fr_batch(books: list[dict]) -> dict[str, dict]:
+    """Résout par lots les pages Wikipédia EN → FR (titre français + résumé FR) pour les livres découverts."""
+    en_to_fr_title: dict[str, str] = {}
+    unique_en = list(dict.fromkeys(b["title_en"] for b in books if b.get("title_en")))
+    for i in range(0, len(unique_en), 20):
+        batch = unique_en[i : i + 20]
+        try:
+            r = SESSION.get(
+                WIKI_EN,
+                params={
+                    "action": "query",
+                    "format": "json",
+                    "titles": "|".join(batch),
+                    "prop": "langlinks",
+                    "lllang": "fr",
+                    "lllimit": "max",
+                    "redirects": 1,
+                },
+                timeout=20,
+            )
+            r.raise_for_status()
+            q = r.json().get("query") or {}
+            norm_map = {x["from"]: x["to"] for x in (q.get("normalized") or [])}
+            redir_map = {x["from"]: x["to"] for x in (q.get("redirects") or [])}
+            fr_by_en = {}
+            for p in (q.get("pages") or {}).values():
+                if "missing" in p or not p.get("title"):
+                    continue
+                lls = p.get("langlinks") or []
+                if lls and lls[0].get("*"):
+                    fr_by_en[p["title"]] = lls[0]["*"]
+            for orig in batch:
+                t = norm_map.get(orig, orig)
+                t = redir_map.get(t, t)
+                if t in fr_by_en:
+                    en_to_fr_title[orig] = fr_by_en[t]
+        except Exception as e:
+            print(f"  ⚠️ Wikipédia EN→FR lot {i}: {e}", file=sys.stderr)
+        time.sleep(0.12)
+
+    fr_pages = list(dict.fromkeys(en_to_fr_title.values()))
+    fr_data = wiki_batch_fetch(fr_pages) if fr_pages else {}
+    out: dict[str, dict] = {}
+    for b in books:
+        fr_page = en_to_fr_title.get(b["title_en"])
+        if fr_page and fr_page in fr_data:
+            info = dict(fr_data[fr_page])
+            clean_fr = re.sub(
+                r"\s*\((roman|livre|essai|récit|nouvelle|cycle|trilogie|série|ouvrage)[^)]*\)\s*$",
+                "",
+                fr_page,
+                flags=re.I,
+            )
+            info["frTitle"] = clean_fr.strip()
+            out["hc:" + b["hc_slug"]] = info
+    return out
 
 
 def openlibrary_cover(title: str, author: str) -> tuple[str, int | None]:
@@ -662,13 +678,18 @@ def main() -> None:
     discovered_count = 0
     if token and not args.no_discover:
         extra_books = discover_hardcover_books(token, seen_hc_slugs, seen_keys)
+        uncached = [b for b in extra_books if ("hc:" + b["hc_slug"]) not in wiki_cache]
+        if uncached:
+            print(f"🇫🇷 Résolution titres/résumés FR Wikipédia ({len(uncached)} livres découverts)…", file=sys.stderr)
+            batch_res = wiki_en_to_fr_batch(uncached)
+            for b in uncached:
+                k = "hc:" + b["hc_slug"]
+                wiki_cache[k] = batch_res.get(k) or {}
+            save_cache(cache)
         existing_ids = {x["id"] for x in out}
         for b in extra_books:
             cat_info = categories[b["category"]]
             cache_key = "hc:" + b["hc_slug"]
-            if cache_key not in wiki_cache:
-                wiki_cache[cache_key] = wiki_en_to_fr(b["title_en"], b["authors"]) or {}
-                time.sleep(0.1)
             w = wiki_cache.get(cache_key) or {}
             title_fr = w.get("frTitle") or b["title_en"]
             alt = b["title_en"] if norm_text(title_fr) != norm_text(b["title_en"]) else ""
