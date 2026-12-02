@@ -190,7 +190,7 @@ jobs:
     # Attend export-bd s'il tourne pour partager proprement la limite Hardcover (60 req/min),
     # tout en restant un job indépendant relançable seul.
     needs: [plan, export-bd]
-    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.novels == 'true' }}
+    if: ${{ always() && !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.novels == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -280,7 +280,7 @@ jobs:
   # ---------------------------------------------------------------------------
   assemble:
     needs: [plan, export-video, export-manga, export-bd, export-novels, export-games, export-platforms]
-    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    if: ${{ always() && !cancelled() && needs.plan.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -328,6 +328,7 @@ jobs:
   # ---------------------------------------------------------------------------
   deploy:
     needs: assemble
+    if: ${{ always() && !cancelled() && needs.assemble.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment:
