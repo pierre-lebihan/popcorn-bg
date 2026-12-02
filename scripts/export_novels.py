@@ -49,10 +49,11 @@ STOP = {
     "the", "of", "an", "and", "in", "to", "for", "on", "with", "by", "from",
 }
 BAD_TITLE_HINTS = (
-    "summary of", "study guide", "workbook", "book review", "analysis of",
+    "summary", "study guide", "workbook", "book review", "analysis of",
     "cliff notes", "sparknotes", "box set", "boxed set", "omnibus", "coloring book",
-    "trivia", "quiz", "companion guide", "complete collection", "complete series",
-    "collection set", "3 books", "2 books", "4 books", "books set", "classique hachette",
+    "trivia", "quiz", "companion", "audio interview", "works of ", "secrets of the ",
+    "complete collection", "complete series", "collection set",
+    "3 books", "2 books", "4 books", "books set", "classique hachette",
 )
 COMIC_GENRES = {
     "comics", "comic", "comic book", "comic books", "manga", "graphic novels", "graphic novel",
@@ -67,7 +68,7 @@ COMIC_DESC_RE = re.compile(
 
 HC_SEARCH = """
 query ($q: String!) {
-  search(query: $q, query_type: "Book", per_page: 12, page: 1) { results }
+  search(query: $q, query_type: "Book", per_page: 20, page: 1) { results }
 }
 """
 
@@ -139,9 +140,9 @@ query ($seriesIds: [Int!]!) {
     slug
     books_count
     book_series(
-      where: { position: { _gte: 1 } }
+      where: { position: { _gte: 1 }, book: { ratings_count: { _gte: 15 } } }
       order_by: { position: asc }
-      limit: 25
+      limit: 60
     ) {
       position
       book {
@@ -506,8 +507,8 @@ def fetch_series_details(token: str, series_ids: list[int]) -> dict[int, dict]:
     if not unique:
         return out
     print(f"📚 Récupération des tomes de {len(unique)} sagas sur Hardcover…", file=sys.stderr)
-    for i in range(0, len(unique), 30):
-        batch = unique[i : i + 30]
+    for i in range(0, len(unique), 15):
+        batch = unique[i : i + 15]
         try:
             data = hc_post(token, HC_SERIES_VOLUMES, {"seriesIds": batch})
             for s in (data or {}).get("series") or []:

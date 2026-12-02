@@ -89,7 +89,7 @@
    "category": "litterature",
    "authors": "Victor Hugo",
    "year": 1862,
-   "hc": "Les Miserables Victor Hugo",
+   "hc": "Les Miserables",
    "fr": true,
    "pages": 1463,
    "canon": true
@@ -282,7 +282,7 @@
    "category": "litterature",
    "authors": "Leïla Slimani",
    "year": 2016,
-   "hc": "Lullaby Leila Slimani",
+   "hc": "The Perfect Nanny Leila Slimani",
    "awards": [
     "Prix Goncourt 2016"
    ],
@@ -318,8 +318,8 @@
    "category": "litterature",
    "authors": "Fiodor Dostoïevski",
    "year": 1866,
-   "hc": "Crime and Punishment Dostoevsky",
-   "alt": "Prestuplenie i nakazanie",
+   "hc": "Crime and Punishment",
+   "alt": "Crime and Punishment",
    "pages": 671,
    "canon": true
   },
@@ -2400,7 +2400,7 @@
    "category": "devperso",
    "authors": "James Clear",
    "year": 2018,
-   "hc": "Atomic Habits James Clear",
+   "hc": "Atomic Habits",
    "alt": "Atomic Habits",
    "pages": 320
   },
@@ -2491,7 +2491,7 @@
    "category": "devperso",
    "authors": "Carol S. Dweck",
    "year": 2006,
-   "hc": "Mindset Carol Dweck",
+   "hc": "Mindset The New Psychology of Success Carol Dweck",
    "alt": "Mindset",
    "pages": 320
   },
@@ -2579,7 +2579,7 @@
    "category": "devperso",
    "authors": "Tim Ferriss",
    "year": 2007,
-   "hc": "The 4-Hour Workweek Tim Ferriss",
+   "hc": "The 4-Hour Workweek",
    "alt": "The 4-Hour Workweek",
    "pages": 416
   },
@@ -2645,7 +2645,7 @@
    "category": "devperso",
    "authors": "Susan Cain",
    "year": 2012,
-   "hc": "Quiet Susan Cain",
+   "hc": "Quiet The Power of Introverts Susan Cain",
    "alt": "Quiet",
    "pages": 352
   },
@@ -3149,7 +3149,7 @@
    "category": "sciences",
    "authors": "Randall Munroe",
    "year": 2014,
-   "hc": "What If? Randall Munroe",
+   "hc": "What If Serious Scientific Answers Randall Munroe",
    "alt": "What If?",
    "pages": 320
   },

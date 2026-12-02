@@ -1295,6 +1295,105 @@
       prepareItem(game);
     }
     (GAMES.games || []).forEach(prepareItem);
+    computeGlobalRanks();
+  }
+
+  // Classement permanent tout confondu dans chaque catégorie / rayon (indépendant des filtres actifs)
+  function assignRanks(list, cmp, label) {
+    const arr = (list || []).slice().sort(cmp);
+    const total = arr.length;
+    arr.forEach((it, i) => {
+      it._rank = i + 1;
+      it._rankTotal = total;
+      it._rankLabel = label;
+    });
+  }
+
+  function computeGlobalRanks() {
+    const byImdb = (a, b) => (b.imdb || 0) - (a.imdb || 0) || (b.votes || 0) - (a.votes || 0);
+    const byScore = (a, b) => (b.score || 0) - (a.score || 0) || (b.hcRating || 0) - (a.hcRating || 0) || (b.votes || 0) - (a.votes || 0);
+
+    assignRanks(DATA.movies, byImdb, "films");
+    assignRanks(DATA.series, byImdb, "séries");
+    assignRanks(BOOKS.manga, byScore, "mangas & webtoons");
+    assignRanks(BD.bd, byScore, "BD & comics");
+    assignRanks(NOVELS.novels, byScore, "romans & essais");
+
+    // Rang par sous-catégorie pour Romans & Essais (ex. #2 Historique)
+    const byCat = {};
+    (NOVELS.novels || []).forEach((n) => {
+      if (!n.category) return;
+      (byCat[n.category] = byCat[n.category] || []).push(n);
+    });
+    Object.values(byCat).forEach((grp) => {
+      grp.sort(byScore);
+      grp.forEach((it, i) => {
+        it._catRank = i + 1;
+        it._catTotal = grp.length;
+      });
+    });
+
+    // Jeux : classement par plateforme / rayon (cloud, mac, android, ios)
+    const gameBuckets = [
+      ["cloud", GAMES.games || [], "Xbox Cloud"],
+      ["mac", platformGames.filter(hasNativeMac), "Mac"],
+      ["android", platformGames.filter((g) => g.platforms && g.platforms.android), "Android"],
+      ["ios", platformGames.filter((g) => g.platforms && g.platforms.ios), "iPhone"]
+    ];
+    gameBuckets.forEach(([shelfKey, list, lbl]) => {
+      const sorted = list.slice().sort(byScore);
+      const total = sorted.length;
+      sorted.forEach((g, i) => {
+        if (!g._gameRanks) g._gameRanks = {};
+        g._gameRanks[shelfKey] = { rank: i + 1, total, label: lbl };
+      });
+    });
+  }
+
+  function rankOf(item) {
+    if (!item) return null;
+    if (item.type === "game" && item._gameRanks) {
+      return (
+        item._gameRanks[state.gameShelf] ||
+        item._gameRanks.cloud ||
+        Object.values(item._gameRanks)[0] ||
+        null
+      );
+    }
+    if (item._rank) {
+      return { rank: item._rank, total: item._rankTotal || 0, label: item._rankLabel || "" };
+    }
+    return null;
+  }
+
+  function rankBadgeHtml(item, fallbackIdx) {
+    const r = rankOf(item);
+    if (!r) return '<div class="rank-badge">#' + (fallbackIdx + 1) + "</div>";
+    const title = "Classement général : #" + r.rank + (r.total ? " sur " + r.total : "") + (r.label ? " (" + r.label + ")" : "");
+    return (
+      '<div class="rank-badge" title="' +
+      esc(title) +
+      '">#' +
+      r.rank +
+      (r.total ? '<span class="rank-of">/' + r.total + "</span>" : "") +
+      "</div>"
+    );
+  }
+
+  function rankPillsModalHtml(item) {
+    const r = rankOf(item);
+    if (!r) return "";
+    let out =
+      '<span class="rank-pill" title="Classement général tout confondu">🏆 #' +
+      r.rank +
+      (r.total ? " / " + r.total : "") +
+      (r.label ? " " + esc(r.label) : "") +
+      "</span>";
+    if (item.type === "novel" && item._catRank && NOVEL_CAT_MAP[item.category]) {
+      const c = NOVEL_CAT_MAP[item.category];
+      out += '<span class="rank-pill">#' + item._catRank + " " + esc(c.short) + "</span>";
+    }
+    return out;
   }
 
   let reloading = false;
@@ -2123,9 +2222,7 @@
       esc(item._key) +
       '"><div class="poster-wrap">' +
       posterHtml +
-      '<div class="rank-badge">#' +
-      (idx + 1) +
-      "</div>" +
+      rankBadgeHtml(item, idx) +
       cornerHtml +
       '</div><div class="card-body"><div class="card-title-row"><span class="card-title">' +
       esc(item.title) +
@@ -2193,9 +2290,7 @@
       esc(item._key) +
       '"><div class="poster-wrap">' +
       posterHtml +
-      '<div class="rank-badge">#' +
-      (idx + 1) +
-      "</div>" +
+      rankBadgeHtml(item, idx) +
       cornerHtml +
       '</div><div class="card-body"><div class="card-title-row"><span class="card-title">' +
       esc(item.title) +
@@ -2248,9 +2343,7 @@
       esc(item._key) +
       '"><div class="poster-wrap">' +
       posterHtml +
-      '<div class="rank-badge">#' +
-      (idx + 1) +
-      "</div>" +
+      rankBadgeHtml(item, idx) +
       cornerHtml +
       '</div><div class="card-body"><div class="card-title-row"><span class="card-title">' +
       esc(item.title) +
@@ -2299,9 +2392,7 @@
       esc(item._key) +
       '"><div class="poster-wrap">' +
       posterHtml +
-      '<div class="rank-badge">#' +
-      (idx + 1) +
-      "</div>" +
+      rankBadgeHtml(item, idx) +
       cornerHtml +
       '</div><div class="card-body"><div class="card-title-row"><span class="card-title">' +
       esc(item.title) +
@@ -2391,9 +2482,7 @@
       '">' +
       '<div class="poster-wrap">' +
       posterHtml +
-      '<div class="rank-badge">#' +
-      (idx + 1) +
-      "</div>" +
+      rankBadgeHtml(item, idx) +
       cornerHtml +
       "</div>" +
       '<div class="card-body">' +
@@ -2693,6 +2782,7 @@
         esc(s._key) +
         '"><div class="poster-wrap">' +
         posterHtml +
+        rankBadgeHtml(s, 0) +
         '</div><div class="card-body"><div class="card-title-row"><span class="card-title">' +
         esc(s.title) +
         '</span><span class="card-year">' +
@@ -3163,7 +3253,9 @@
     html += '<div class="sheet-info"><div class="sheet-title">' + esc(item.title) + "</div>";
     html += '<div class="card-orig" style="white-space:normal">' + esc(item.authors) + "</div>";
     html +=
-      '<div class="scores-row" style="margin-top:2px"><span class="tier-pill ' + esc(item.tier) + '">' + esc(TIER_LABEL[item.tier] || "") + " · " + ptsLabel(item.score) + "</span>" +
+      '<div class="scores-row" style="margin-top:2px">' +
+      rankPillsModalHtml(item) +
+      '<span class="tier-pill ' + esc(item.tier) + '">' + esc(TIER_LABEL[item.tier] || "") + " · " + ptsLabel(item.score) + "</span>" +
       (item.hcRating ? '<span class="badge-tmdb">★ ' + fmt1(item.hcRating) + "/5 Hardcover" + (item.votes ? " (" + fmtVotes(item.votes) + ")" : "") + "</span>" : "") +
       '<span class="card-year">' + esc(item.year) + "</span></div>";
     html +=
@@ -3318,7 +3410,7 @@
       (isSaga && item.seriesName ? " · Saga : " + esc(item.seriesName) : "") +
       (item.alt ? " · " + esc(item.alt) : "") +
       "</div>";
-    html += '<div class="scores-row" style="margin-top:2px">';
+    html += '<div class="scores-row" style="margin-top:2px">' + rankPillsModalHtml(item);
     if (item.hcRating) {
       html +=
         '<span class="badge-imdb">★ ' + fmt1(item.hcRating) + "/5 " + (isSaga ? "moy. saga" : "Hardcover") +
@@ -3439,7 +3531,9 @@
     html += '<div class="sheet-info"><div class="sheet-title">' + esc(item.title) + "</div>";
     if (item.alt) html += '<div class="card-orig" style="white-space:normal">' + esc(item.alt) + "</div>";
     html +=
-      '<div class="scores-row" style="margin-top:2px"><span class="badge-imdb">★ ' +
+      '<div class="scores-row" style="margin-top:2px">' +
+      rankPillsModalHtml(item) +
+      '<span class="badge-imdb">★ ' +
       fmt1(item.score) +
       ' <span class="votes">(' +
       fmtVotes(item.votes) +
@@ -3510,7 +3604,7 @@
     html += '<div class="sheet-info"><div class="sheet-title">' + esc(item.title) + "</div>";
     const by = [item.developer, item.publisher && item.publisher !== item.developer ? item.publisher : ""].filter(Boolean).join(" · ");
     if (item.en || by) html += '<div class="card-orig" style="white-space:normal">' + esc([item.en, by].filter(Boolean).join(" — ")) + "</div>";
-    html += '<div class="scores-row" style="margin-top:2px">' + gameScoreBadge(item, true);
+    html += '<div class="scores-row" style="margin-top:2px">' + rankPillsModalHtml(item) + gameScoreBadge(item, true);
     if (item.scoreSrc !== "presse" && item.press) html += '<span class="badge-tmdb">📰 ' + Math.round(item.press) + "/100 presse</span>";
     if (item.scoreSrc !== "xbox" && item.xboxVotes >= 20) html += '<span class="badge-tmdb">★ ' + fmt1(item.xboxRating) + "/5 Xbox</span>";
     html += '<span class="card-year">' + esc(item.year) + "</span></div>";
@@ -3714,7 +3808,9 @@
     const hasDiff = remScore !== null && Math.abs(remScore - (item.imdb || 0)) > 0.05;
 
     html +=
-      '<div class="scores-row" style="margin-top:2px"><span class="badge-imdb">' +
+      '<div class="scores-row" style="margin-top:2px">' +
+      rankPillsModalHtml(item) +
+      '<span class="badge-imdb">' +
       (hasDiff ? "★ Restant " + fmt1(remScore) : "★ " + fmt1(item.imdb)) +
       ' <span class="votes">(' +
       fmtVotes(item.votes) +
