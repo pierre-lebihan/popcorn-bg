@@ -64,7 +64,8 @@
    ],
    "fr": true,
    "pages": 185,
-   "wiki": "L'Étranger"
+   "wiki": "L'Étranger",
+   "canon": true
   },
   {
    "id": "la-peste",
@@ -78,7 +79,8 @@
     "Nobel de littérature"
    ],
    "fr": true,
-   "pages": 320
+   "pages": 320,
+   "canon": true
   },
   {
    "id": "les-miserables",
@@ -89,7 +91,8 @@
    "year": 1862,
    "hc": "Les Miserables Victor Hugo",
    "fr": true,
-   "pages": 1463
+   "pages": 1463,
+   "canon": true
   },
   {
    "id": "le-petit-prince",
@@ -100,7 +103,8 @@
    "year": 1943,
    "hc": "The Little Prince Saint-Exupery",
    "fr": true,
-   "pages": 96
+   "pages": 96,
+   "canon": true
   },
   {
    "id": "madame-bovary",
@@ -111,7 +115,8 @@
    "year": 1857,
    "hc": "Madame Bovary Flaubert",
    "fr": true,
-   "pages": 448
+   "pages": 448,
+   "canon": true
   },
   {
    "id": "germinal",
@@ -122,7 +127,8 @@
    "year": 1885,
    "hc": "Germinal Emile Zola",
    "fr": true,
-   "pages": 592
+   "pages": 592,
+   "canon": true
   },
   {
    "id": "au-bonheur-des-dames",
@@ -133,7 +139,8 @@
    "year": 1883,
    "hc": "The Ladies' Paradise Emile Zola",
    "fr": true,
-   "pages": 512
+   "pages": 512,
+   "canon": true
   },
   {
    "id": "le-rouge-et-le-noir",
@@ -144,7 +151,8 @@
    "year": 1830,
    "hc": "The Red and the Black Stendhal",
    "fr": true,
-   "pages": 608
+   "pages": 608,
+   "canon": true
   },
   {
    "id": "bel-ami",
@@ -155,7 +163,8 @@
    "year": 1885,
    "hc": "Bel-Ami Maupassant",
    "fr": true,
-   "pages": 416
+   "pages": 416,
+   "canon": true
   },
   {
    "id": "voyage-au-bout-de-la-nuit",
@@ -169,7 +178,8 @@
     "Prix Renaudot"
    ],
    "fr": true,
-   "pages": 505
+   "pages": 505,
+   "canon": true
   },
   {
    "id": "du-cote-de-chez-swann",
@@ -180,7 +190,8 @@
    "year": 1913,
    "hc": "Swann's Way Marcel Proust",
    "fr": true,
-   "pages": 528
+   "pages": 528,
+   "canon": true
   },
   {
    "id": "la-promesse-de-l-aube",
@@ -191,7 +202,8 @@
    "year": 1960,
    "hc": "Promise at Dawn Romain Gary",
    "fr": true,
-   "pages": 384
+   "pages": 384,
+   "canon": true
   },
   {
    "id": "la-vie-devant-soi",
@@ -308,7 +320,8 @@
    "year": 1866,
    "hc": "Crime and Punishment Dostoevsky",
    "alt": "Prestuplenie i nakazanie",
-   "pages": 671
+   "pages": 671,
+   "canon": true
   },
   {
    "id": "les-freres-karamazov",
@@ -318,7 +331,8 @@
    "authors": "Fiodor Dostoïevski",
    "year": 1880,
    "hc": "The Brothers Karamazov Dostoevsky",
-   "pages": 824
+   "pages": 824,
+   "canon": true
   },
   {
    "id": "guerre-et-paix",
@@ -328,7 +342,8 @@
    "authors": "Léon Tolstoï",
    "year": 1869,
    "hc": "War and Peace Leo Tolstoy",
-   "pages": 1225
+   "pages": 1225,
+   "canon": true
   },
   {
    "id": "anna-karenine",
@@ -338,7 +353,8 @@
    "authors": "Léon Tolstoï",
    "year": 1877,
    "hc": "Anna Karenina Leo Tolstoy",
-   "pages": 864
+   "pages": 864,
+   "canon": true
   },
   {
    "id": "cent-ans-de-solitude",
@@ -352,7 +368,8 @@
    "awards": [
     "Nobel de littérature"
    ],
-   "pages": 448
+   "pages": 448,
+   "canon": true
   },
   {
    "id": "ne-tirez-pas-sur-l-oiseau-moqueur",
@@ -366,7 +383,8 @@
    "awards": [
     "Prix Pulitzer"
    ],
-   "pages": 336
+   "pages": 336,
+   "canon": true
   },
   {
    "id": "les-raisins-de-la-colere",
@@ -381,7 +399,8 @@
     "Prix Pulitzer",
     "Nobel de littérature"
    ],
-   "pages": 464
+   "pages": 464,
+   "canon": true
   },
   {
    "id": "des-souris-et-des-hommes",
@@ -392,7 +411,8 @@
    "year": 1937,
    "hc": "Of Mice and Men Steinbeck",
    "alt": "Of Mice and Men",
-   "pages": 112
+   "pages": 112,
+   "canon": true
   },
   {
    "id": "gatsby-le-magnifique",
@@ -403,7 +423,8 @@
    "year": 1925,
    "hc": "The Great Gatsby Fitzgerald",
    "alt": "The Great Gatsby",
-   "pages": 180
+   "pages": 180,
+   "canon": true
   },
   {
    "id": "l-attrape-curs",
@@ -414,7 +435,8 @@
    "year": 1951,
    "hc": "The Catcher in the Rye Salinger",
    "alt": "The Catcher in the Rye",
-   "pages": 234
+   "pages": 234,
+   "canon": true
   },
   {
    "id": "orgueil-et-prejuges",
@@ -425,7 +447,8 @@
    "year": 1813,
    "hc": "Pride and Prejudice Jane Austen",
    "alt": "Pride and Prejudice",
-   "pages": 432
+   "pages": 432,
+   "canon": true
   },
   {
    "id": "le-portrait-de-dorian-gray",
@@ -436,7 +459,8 @@
    "year": 1890,
    "hc": "The Picture of Dorian Gray Oscar Wilde",
    "alt": "The Picture of Dorian Gray",
-   "pages": 254
+   "pages": 254,
+   "canon": true
   },
   {
    "id": "la-metamorphose",
@@ -447,7 +471,8 @@
    "year": 1915,
    "hc": "The Metamorphosis Franz Kafka",
    "alt": "Die Verwandlung",
-   "pages": 96
+   "pages": 96,
+   "canon": true
   },
   {
    "id": "le-proces",
@@ -458,7 +483,8 @@
    "year": 1925,
    "hc": "The Trial Franz Kafka",
    "alt": "Der Process",
-   "pages": 256
+   "pages": 256,
+   "canon": true
   },
   {
    "id": "le-maitre-et-marguerite",
@@ -468,7 +494,8 @@
    "authors": "Mikhaïl Boulgakov",
    "year": 1967,
    "hc": "The Master and Margarita Bulgakov",
-   "pages": 480
+   "pages": 480,
+   "canon": true
   },
   {
    "id": "l-insoutenable-legerete-de-l-etre",
@@ -550,7 +577,8 @@
     "Prix Pulitzer",
     "Nobel de littérature"
    ],
-   "pages": 128
+   "pages": 128,
+   "canon": true
   },
   {
    "id": "frankenstein",
@@ -560,7 +588,282 @@
    "authors": "Mary Shelley",
    "year": 1818,
    "hc": "Frankenstein Mary Shelley",
-   "pages": 280
+   "pages": 280,
+   "canon": true
+  },
+  {
+   "id": "moby-dick",
+   "title": "Moby-Dick",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Herman Melville",
+   "year": 1851,
+   "hc": "Moby-Dick Herman Melville",
+   "pages": 635,
+   "canon": true
+  },
+  {
+   "id": "don-quichotte",
+   "title": "Don Quichotte",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Miguel de Cervantes",
+   "year": 1605,
+   "hc": "Don Quixote Cervantes",
+   "alt": "Don Quijote",
+   "pages": 992,
+   "canon": true
+  },
+  {
+   "id": "l-odyssee",
+   "title": "L'Odyssée",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Homère",
+   "year": -750,
+   "hc": "The Odyssey Homer",
+   "alt": "The Odyssey",
+   "pages": 541,
+   "canon": true
+  },
+  {
+   "id": "l-iliade",
+   "title": "L'Iliade",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Homère",
+   "year": -750,
+   "hc": "The Iliad Homer",
+   "alt": "The Iliad",
+   "pages": 683,
+   "canon": true
+  },
+  {
+   "id": "la-divine-comedie",
+   "title": "La Divine Comédie",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Dante Alighieri",
+   "year": 1320,
+   "hc": "The Divine Comedy Dante",
+   "alt": "Divina Commedia",
+   "pages": 798,
+   "canon": true
+  },
+  {
+   "id": "ulysse",
+   "title": "Ulysse",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "James Joyce",
+   "year": 1922,
+   "hc": "Ulysses James Joyce",
+   "alt": "Ulysses",
+   "pages": 732,
+   "canon": true
+  },
+  {
+   "id": "les-hauts-de-hurlevent",
+   "title": "Les Hauts de Hurlevent",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Emily Brontë",
+   "year": 1847,
+   "hc": "Wuthering Heights Emily Bronte",
+   "alt": "Wuthering Heights",
+   "pages": 416,
+   "canon": true
+  },
+  {
+   "id": "jane-eyre",
+   "title": "Jane Eyre",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Charlotte Brontë",
+   "year": 1847,
+   "hc": "Jane Eyre Charlotte Bronte",
+   "pages": 532,
+   "canon": true
+  },
+  {
+   "id": "dracula",
+   "title": "Dracula",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Bram Stoker",
+   "year": 1897,
+   "hc": "Dracula Bram Stoker",
+   "pages": 418,
+   "canon": true
+  },
+  {
+   "id": "lolita",
+   "title": "Lolita",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Vladimir Nabokov",
+   "year": 1955,
+   "hc": "Lolita Vladimir Nabokov",
+   "pages": 368,
+   "canon": true
+  },
+  {
+   "id": "le-pere-goriot",
+   "title": "Le Père Goriot",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Honoré de Balzac",
+   "year": 1835,
+   "hc": "Pere Goriot Balzac",
+   "fr": true,
+   "pages": 352,
+   "canon": true
+  },
+  {
+   "id": "illusions-perdues",
+   "title": "Illusions perdues",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Honoré de Balzac",
+   "year": 1843,
+   "hc": "Lost Illusions Balzac",
+   "fr": true,
+   "pages": 736,
+   "canon": true
+  },
+  {
+   "id": "les-liaisons-dangereuses",
+   "title": "Les Liaisons dangereuses",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Pierre Choderlos de Laclos",
+   "year": 1782,
+   "hc": "Dangerous Liaisons Laclos",
+   "fr": true,
+   "pages": 448,
+   "canon": true
+  },
+  {
+   "id": "le-desert-des-tartares",
+   "title": "Le Désert des Tartares",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Dino Buzzati",
+   "year": 1940,
+   "hc": "The Tartar Steppe Dino Buzzati",
+   "alt": "Il deserto dei Tartari",
+   "pages": 256,
+   "canon": true
+  },
+  {
+   "id": "la-montagne-magique",
+   "title": "La Montagne magique",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Thomas Mann",
+   "year": 1924,
+   "hc": "The Magic Mountain Thomas Mann",
+   "alt": "Der Zauberberg",
+   "awards": [
+    "Nobel de littérature"
+   ],
+   "pages": 720,
+   "canon": true
+  },
+  {
+   "id": "siddhartha",
+   "title": "Siddhartha",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Hermann Hesse",
+   "year": 1922,
+   "hc": "Siddhartha Hermann Hesse",
+   "awards": [
+    "Nobel de littérature"
+   ],
+   "pages": 152,
+   "canon": true
+  },
+  {
+   "id": "le-loup-des-steppes",
+   "title": "Le Loup des steppes",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Hermann Hesse",
+   "year": 1927,
+   "hc": "Steppenwolf Hermann Hesse",
+   "alt": "Der Steppenwolf",
+   "awards": [
+    "Nobel de littérature"
+   ],
+   "pages": 256,
+   "canon": true
+  },
+  {
+   "id": "beloved",
+   "title": "Beloved",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Toni Morrison",
+   "year": 1987,
+   "hc": "Beloved Toni Morrison",
+   "awards": [
+    "Prix Pulitzer",
+    "Nobel de littérature"
+   ],
+   "pages": 324,
+   "canon": true
+  },
+  {
+   "id": "au-cur-des-tenebres",
+   "title": "Au cœur des ténèbres",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Joseph Conrad",
+   "year": 1899,
+   "hc": "Heart of Darkness Joseph Conrad",
+   "alt": "Heart of Darkness",
+   "pages": 160,
+   "canon": true
+  },
+  {
+   "id": "l-ile-au-tresor",
+   "title": "L'Île au trésor",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Robert Louis Stevenson",
+   "year": 1883,
+   "hc": "Treasure Island Stevenson",
+   "alt": "Treasure Island",
+   "pages": 288,
+   "canon": true
+  },
+  {
+   "id": "la-nausee",
+   "title": "La Nausée",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Jean-Paul Sartre",
+   "year": 1938,
+   "hc": "Nausea Jean-Paul Sartre",
+   "awards": [
+    "Nobel de littérature"
+   ],
+   "fr": true,
+   "pages": 256,
+   "canon": true
+  },
+  {
+   "id": "le-chateau",
+   "title": "Le Château",
+   "kind": "fiction",
+   "category": "litterature",
+   "authors": "Franz Kafka",
+   "year": 1926,
+   "hc": "The Castle Franz Kafka",
+   "alt": "Das Schloss",
+   "pages": 416,
+   "canon": true
   },
   {
    "id": "le-comte-de-monte-cristo",
@@ -571,7 +874,8 @@
    "year": 1844,
    "hc": "The Count of Monte Cristo Dumas",
    "fr": true,
-   "pages": 1276
+   "pages": 1276,
+   "canon": true
   },
   {
    "id": "les-trois-mousquetaires",
@@ -582,7 +886,8 @@
    "year": 1844,
    "hc": "The Three Musketeers Dumas",
    "fr": true,
-   "pages": 704
+   "pages": 704,
+   "canon": true
   },
   {
    "id": "notre-dame-de-paris",
@@ -593,7 +898,8 @@
    "year": 1831,
    "hc": "The Hunchback of Notre-Dame Victor Hugo",
    "fr": true,
-   "pages": 544
+   "pages": 544,
+   "canon": true
   },
   {
    "id": "les-rois-maudits",
@@ -604,7 +910,8 @@
    "year": 1955,
    "hc": "The Iron King Maurice Druon",
    "fr": true,
-   "pages": 352
+   "pages": 352,
+   "canon": true
   },
   {
    "id": "memoires-d-hadrien",
@@ -615,7 +922,8 @@
    "year": 1951,
    "hc": "Memoirs of Hadrian Yourcenar",
    "fr": true,
-   "pages": 352
+   "pages": 352,
+   "canon": true
   },
   {
    "id": "l-uvre-au-noir",
@@ -629,7 +937,8 @@
     "Prix Femina"
    ],
    "fr": true,
-   "pages": 416
+   "pages": 416,
+   "canon": true
   },
   {
    "id": "au-revoir-la-haut",
@@ -764,7 +1073,8 @@
    "year": 1935,
    "hc": "Musashi Eiji Yoshikawa",
    "alt": "Musashi",
-   "pages": 720
+   "pages": 720,
+   "canon": true
   },
   {
    "id": "la-voleuse-de-livres",
@@ -800,7 +1110,8 @@
    "year": 1934,
    "hc": "I, Claudius Robert Graves",
    "alt": "I, Claudius",
-   "pages": 468
+   "pages": 468,
+   "canon": true
   },
   {
    "id": "dans-l-ombre-des-tudors",
@@ -881,7 +1192,8 @@
    "awards": [
     "Nobel de littérature"
    ],
-   "pages": 592
+   "pages": 592,
+   "canon": true
   },
   {
    "id": "le-sympathisant",
@@ -942,6 +1254,30 @@
    "pages": 480
   },
   {
+   "id": "a-l-ouest-rien-de-nouveau",
+   "title": "À l'Ouest, rien de nouveau",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Erich Maria Remarque",
+   "year": 1929,
+   "hc": "All Quiet on the Western Front Remarque",
+   "alt": "Im Westen nichts Neues",
+   "pages": 296,
+   "canon": true
+  },
+  {
+   "id": "le-guepard",
+   "title": "Le Guépard",
+   "kind": "fiction",
+   "category": "historique",
+   "authors": "Giuseppe Tomasi di Lampedusa",
+   "year": 1958,
+   "hc": "The Leopard Lampedusa",
+   "alt": "Il Gattopardo",
+   "pages": 320,
+   "canon": true
+  },
+  {
    "id": "dune",
    "title": "Dune",
    "kind": "fiction",
@@ -953,7 +1289,8 @@
     "Prix Hugo",
     "Prix Nebula"
    ],
-   "pages": 688
+   "pages": 688,
+   "canon": true
   },
   {
    "id": "fondation",
@@ -967,7 +1304,8 @@
    "awards": [
     "Prix Hugo"
    ],
-   "pages": 256
+   "pages": 256,
+   "canon": true
   },
   {
    "id": "les-robots",
@@ -978,7 +1316,8 @@
    "year": 1950,
    "hc": "I, Robot Isaac Asimov",
    "alt": "I, Robot",
-   "pages": 288
+   "pages": 288,
+   "canon": true
   },
   {
    "id": "1984",
@@ -988,7 +1327,8 @@
    "authors": "George Orwell",
    "year": 1949,
    "hc": "1984 George Orwell",
-   "pages": 328
+   "pages": 328,
+   "canon": true
   },
   {
    "id": "la-ferme-des-animaux",
@@ -999,7 +1339,8 @@
    "year": 1945,
    "hc": "Animal Farm George Orwell",
    "alt": "Animal Farm",
-   "pages": 144
+   "pages": 144,
+   "canon": true
   },
   {
    "id": "le-meilleur-des-mondes",
@@ -1010,7 +1351,8 @@
    "year": 1932,
    "hc": "Brave New World Aldous Huxley",
    "alt": "Brave New World",
-   "pages": 288
+   "pages": 288,
+   "canon": true
   },
   {
    "id": "fahrenheit-451",
@@ -1020,7 +1362,8 @@
    "authors": "Ray Bradbury",
    "year": 1953,
    "hc": "Fahrenheit 451 Ray Bradbury",
-   "pages": 224
+   "pages": 224,
+   "canon": true
   },
   {
    "id": "le-probleme-a-trois-corps",
@@ -1077,7 +1420,8 @@
     "Prix Hugo",
     "Prix Nebula"
    ],
-   "pages": 312
+   "pages": 312,
+   "canon": true
   },
   {
    "id": "projet-derniere-chance",
@@ -1120,7 +1464,8 @@
    "authors": "Philip K. Dick",
    "year": 1969,
    "hc": "Ubik Philip K. Dick",
-   "pages": 256
+   "pages": 256,
+   "canon": true
   },
   {
    "id": "les-androides-revent-ils-de-moutons-electriques",
@@ -1131,7 +1476,8 @@
    "year": 1968,
    "hc": "Do Androids Dream of Electric Sheep Philip K. Dick",
    "alt": "Blade Runner",
-   "pages": 244
+   "pages": 244,
+   "canon": true
   },
   {
    "id": "la-main-gauche-de-la-nuit",
@@ -1146,7 +1492,8 @@
     "Prix Hugo",
     "Prix Nebula"
    ],
-   "pages": 320
+   "pages": 320,
+   "canon": true
   },
   {
    "id": "la-nuit-des-temps",
@@ -1157,7 +1504,8 @@
    "year": 1968,
    "hc": "The Ice People Rene Barjavel",
    "fr": true,
-   "pages": 416
+   "pages": 416,
+   "canon": true
   },
   {
    "id": "ravage",
@@ -1168,7 +1516,8 @@
    "year": 1943,
    "hc": "Ashes, Ashes Rene Barjavel",
    "fr": true,
-   "pages": 320
+   "pages": 320,
+   "canon": true
   },
   {
    "id": "vingt-mille-lieues-sous-les-mers",
@@ -1179,7 +1528,8 @@
    "year": 1870,
    "hc": "Twenty Thousand Leagues Under the Sea Jules Verne",
    "fr": true,
-   "pages": 576
+   "pages": 576,
+   "canon": true
   },
   {
    "id": "silo",
@@ -1222,7 +1572,8 @@
    "year": 1954,
    "hc": "The Fellowship of the Ring Tolkien",
    "alt": "The Lord of the Rings",
-   "pages": 1216
+   "pages": 1216,
+   "canon": true
   },
   {
    "id": "le-hobbit",
@@ -1233,7 +1584,8 @@
    "year": 1937,
    "hc": "The Hobbit Tolkien",
    "alt": "The Hobbit",
-   "pages": 320
+   "pages": 320,
+   "canon": true
   },
   {
    "id": "le-trone-de-fer",
@@ -1667,7 +2019,8 @@
    "year": 180,
    "hc": "Meditations Marcus Aurelius",
    "alt": "Meditations",
-   "pages": 256
+   "pages": 256,
+   "canon": true
   },
   {
    "id": "lettres-a-lucilius",
@@ -1678,7 +2031,8 @@
    "year": 65,
    "hc": "Letters from a Stoic Seneca",
    "alt": "Epistulae Morales ad Lucilium",
-   "pages": 256
+   "pages": 256,
+   "canon": true
   },
   {
    "id": "de-la-brievete-de-la-vie",
@@ -1689,7 +2043,8 @@
    "year": 49,
    "hc": "On the Shortness of Life Seneca",
    "alt": "De brevitate vitae",
-   "pages": 112
+   "pages": 112,
+   "canon": true
   },
   {
    "id": "manuel-d-epictete",
@@ -1700,7 +2055,8 @@
    "year": 125,
    "hc": "Enchiridion Epictetus",
    "alt": "Enchiridion",
-   "pages": 96
+   "pages": 96,
+   "canon": true
   },
   {
    "id": "la-republique",
@@ -1710,7 +2066,8 @@
    "authors": "Platon",
    "year": -375,
    "hc": "The Republic Plato",
-   "pages": 416
+   "pages": 416,
+   "canon": true
   },
   {
    "id": "apologie-de-socrate",
@@ -1720,7 +2077,8 @@
    "authors": "Platon",
    "year": -399,
    "hc": "Apology Plato",
-   "pages": 112
+   "pages": 112,
+   "canon": true
   },
   {
    "id": "ethique-a-nicomaque",
@@ -1730,7 +2088,8 @@
    "authors": "Aristote",
    "year": -340,
    "hc": "Nicomachean Ethics Aristotle",
-   "pages": 384
+   "pages": 384,
+   "canon": true
   },
   {
    "id": "lettre-a-menecee",
@@ -1740,7 +2099,8 @@
    "authors": "Épicure",
    "year": -300,
    "hc": "Letter to Menoeceus Epicurus",
-   "pages": 80
+   "pages": 80,
+   "canon": true
   },
   {
    "id": "l-art-de-la-guerre",
@@ -1750,7 +2110,8 @@
    "authors": "Sun Tzu",
    "year": -500,
    "hc": "The Art of War Sun Tzu",
-   "pages": 128
+   "pages": 128,
+   "canon": true
   },
   {
    "id": "tao-te-king",
@@ -1760,7 +2121,8 @@
    "authors": "Lao Tseu",
    "year": -400,
    "hc": "Tao Te Ching Lao Tzu",
-   "pages": 128
+   "pages": 128,
+   "canon": true
   },
   {
    "id": "les-essais",
@@ -1771,7 +2133,8 @@
    "year": 1580,
    "hc": "The Complete Essays Montaigne",
    "fr": true,
-   "pages": 1200
+   "pages": 1200,
+   "canon": true
   },
   {
    "id": "le-prince",
@@ -1782,7 +2145,8 @@
    "year": 1532,
    "hc": "The Prince Niccolo Machiavelli",
    "alt": "Il Principe",
-   "pages": 144
+   "pages": 144,
+   "canon": true
   },
   {
    "id": "discours-de-la-methode",
@@ -1793,7 +2157,8 @@
    "year": 1637,
    "hc": "Discourse on the Method Descartes",
    "fr": true,
-   "pages": 128
+   "pages": 128,
+   "canon": true
   },
   {
    "id": "ethique",
@@ -1804,7 +2169,8 @@
    "year": 1677,
    "hc": "Ethics Baruch Spinoza",
    "pages": 320,
-   "wiki": "Éthique (Spinoza)"
+   "wiki": "Éthique (Spinoza)",
+   "canon": true
   },
   {
    "id": "pensees",
@@ -1816,7 +2182,8 @@
    "hc": "Pensees Blaise Pascal",
    "fr": true,
    "pages": 384,
-   "wiki": "Pensées (Pascal)"
+   "wiki": "Pensées (Pascal)",
+   "canon": true
   },
   {
    "id": "du-contrat-social",
@@ -1827,7 +2194,8 @@
    "year": 1762,
    "hc": "The Social Contract Rousseau",
    "fr": true,
-   "pages": 192
+   "pages": 192,
+   "canon": true
   },
   {
    "id": "candide",
@@ -1838,7 +2206,8 @@
    "year": 1759,
    "hc": "Candide Voltaire",
    "fr": true,
-   "pages": 144
+   "pages": 144,
+   "canon": true
   },
   {
    "id": "critique-de-la-raison-pure",
@@ -1848,7 +2217,8 @@
    "authors": "Emmanuel Kant",
    "year": 1781,
    "hc": "Critique of Pure Reason Immanuel Kant",
-   "pages": 750
+   "pages": 750,
+   "canon": true
   },
   {
    "id": "l-art-d-avoir-toujours-raison",
@@ -1858,7 +2228,8 @@
    "authors": "Arthur Schopenhauer",
    "year": 1831,
    "hc": "The Art of Being Right Schopenhauer",
-   "pages": 112
+   "pages": 112,
+   "canon": true
   },
   {
    "id": "ainsi-parlait-zarathoustra",
@@ -1869,7 +2240,8 @@
    "year": 1883,
    "hc": "Thus Spoke Zarathustra Nietzsche",
    "alt": "Also sprach Zarathustra",
-   "pages": 352
+   "pages": 352,
+   "canon": true
   },
   {
    "id": "par-dela-bien-et-mal",
@@ -1879,7 +2251,8 @@
    "authors": "Friedrich Nietzsche",
    "year": 1886,
    "hc": "Beyond Good and Evil Nietzsche",
-   "pages": 256
+   "pages": 256,
+   "canon": true
   },
   {
    "id": "le-mythe-de-sisyphe",
@@ -1893,7 +2266,8 @@
     "Nobel de littérature"
    ],
    "fr": true,
-   "pages": 192
+   "pages": 192,
+   "canon": true
   },
   {
    "id": "l-existentialisme-est-un-humanisme",
@@ -1904,7 +2278,8 @@
    "year": 1946,
    "hc": "Existentialism Is a Humanism Sartre",
    "fr": true,
-   "pages": 112
+   "pages": 112,
+   "canon": true
   },
   {
    "id": "le-deuxieme-sexe",
@@ -1915,7 +2290,8 @@
    "year": 1949,
    "hc": "The Second Sex Simone de Beauvoir",
    "fr": true,
-   "pages": 800
+   "pages": 800,
+   "canon": true
   },
   {
    "id": "les-origines-du-totalitarisme",
@@ -1925,7 +2301,8 @@
    "authors": "Hannah Arendt",
    "year": 1951,
    "hc": "The Origins of Totalitarianism Hannah Arendt",
-   "pages": 672
+   "pages": 672,
+   "canon": true
   },
   {
    "id": "eichmann-a-jerusalem",
@@ -1935,7 +2312,8 @@
    "authors": "Hannah Arendt",
    "year": 1963,
    "hc": "Eichmann in Jerusalem Hannah Arendt",
-   "pages": 336
+   "pages": 336,
+   "canon": true
   },
   {
    "id": "surveiller-et-punir",
@@ -1978,7 +2356,42 @@
    "year": 1967,
    "hc": "The Society of the Spectacle Guy Debord",
    "fr": true,
-   "pages": 224
+   "pages": 224,
+   "canon": true
+  },
+  {
+   "id": "le-banquet",
+   "title": "Le Banquet",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Platon",
+   "year": -380,
+   "hc": "The Symposium Plato",
+   "pages": 128,
+   "canon": true
+  },
+  {
+   "id": "leviathan",
+   "title": "Léviathan",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Thomas Hobbes",
+   "year": 1651,
+   "hc": "Leviathan Thomas Hobbes",
+   "pages": 520,
+   "canon": true
+  },
+  {
+   "id": "de-la-democratie-en-amerique",
+   "title": "De la démocratie en Amérique",
+   "kind": "nonfiction",
+   "category": "philo",
+   "authors": "Alexis de Tocqueville",
+   "year": 1835,
+   "hc": "Democracy in America Tocqueville",
+   "fr": true,
+   "pages": 800,
+   "canon": true
   },
   {
    "id": "un-rien-peut-tout-changer",

@@ -84,6 +84,28 @@ T = [
     ("La Route", "litterature", "Cormac McCarthy", 2006, {"hc": "The Road Cormac McCarthy", "alt": "The Road", "pages": 256, "awards": ["Prix Pulitzer"]}),
     ("Le Vieil Homme et la Mer", "litterature", "Ernest Hemingway", 1952, {"hc": "The Old Man and the Sea Hemingway", "alt": "The Old Man and the Sea", "pages": 128, "awards": ["Prix Pulitzer", "Nobel de littérature"]}),
     ("Frankenstein", "litterature", "Mary Shelley", 1818, {"hc": "Frankenstein Mary Shelley", "pages": 280}),
+    ("Moby-Dick", "litterature", "Herman Melville", 1851, {"hc": "Moby-Dick Herman Melville", "pages": 635, "canon": True}),
+    ("Don Quichotte", "litterature", "Miguel de Cervantes", 1605, {"hc": "Don Quixote Cervantes", "alt": "Don Quijote", "pages": 992, "canon": True}),
+    ("L'Odyssée", "litterature", "Homère", -750, {"hc": "The Odyssey Homer", "alt": "The Odyssey", "pages": 541, "canon": True}),
+    ("L'Iliade", "litterature", "Homère", -750, {"hc": "The Iliad Homer", "alt": "The Iliad", "pages": 683, "canon": True}),
+    ("La Divine Comédie", "litterature", "Dante Alighieri", 1320, {"hc": "The Divine Comedy Dante", "alt": "Divina Commedia", "pages": 798, "canon": True}),
+    ("Ulysse", "litterature", "James Joyce", 1922, {"hc": "Ulysses James Joyce", "alt": "Ulysses", "pages": 732, "canon": True}),
+    ("Les Hauts de Hurlevent", "litterature", "Emily Brontë", 1847, {"hc": "Wuthering Heights Emily Bronte", "alt": "Wuthering Heights", "pages": 416, "canon": True}),
+    ("Jane Eyre", "litterature", "Charlotte Brontë", 1847, {"hc": "Jane Eyre Charlotte Bronte", "pages": 532, "canon": True}),
+    ("Dracula", "litterature", "Bram Stoker", 1897, {"hc": "Dracula Bram Stoker", "pages": 418}),
+    ("Lolita", "litterature", "Vladimir Nabokov", 1955, {"hc": "Lolita Vladimir Nabokov", "pages": 368, "canon": True}),
+    ("Le Père Goriot", "litterature", "Honoré de Balzac", 1835, {"hc": "Pere Goriot Balzac", "fr": True, "pages": 352, "canon": True}),
+    ("Illusions perdues", "litterature", "Honoré de Balzac", 1843, {"hc": "Lost Illusions Balzac", "fr": True, "pages": 736, "canon": True}),
+    ("Les Liaisons dangereuses", "litterature", "Pierre Choderlos de Laclos", 1782, {"hc": "Dangerous Liaisons Laclos", "fr": True, "pages": 448, "canon": True}),
+    ("Le Désert des Tartares", "litterature", "Dino Buzzati", 1940, {"hc": "The Tartar Steppe Dino Buzzati", "alt": "Il deserto dei Tartari", "pages": 256, "canon": True}),
+    ("La Montagne magique", "litterature", "Thomas Mann", 1924, {"hc": "The Magic Mountain Thomas Mann", "alt": "Der Zauberberg", "pages": 720, "awards": ["Nobel de littérature"], "canon": True}),
+    ("Siddhartha", "litterature", "Hermann Hesse", 1922, {"hc": "Siddhartha Hermann Hesse", "pages": 152, "awards": ["Nobel de littérature"], "canon": True}),
+    ("Le Loup des steppes", "litterature", "Hermann Hesse", 1927, {"hc": "Steppenwolf Hermann Hesse", "alt": "Der Steppenwolf", "pages": 256, "awards": ["Nobel de littérature"]}),
+    ("Beloved", "litterature", "Toni Morrison", 1987, {"hc": "Beloved Toni Morrison", "pages": 324, "awards": ["Prix Pulitzer", "Nobel de littérature"], "canon": True}),
+    ("Au cœur des ténèbres", "litterature", "Joseph Conrad", 1899, {"hc": "Heart of Darkness Joseph Conrad", "alt": "Heart of Darkness", "pages": 160, "canon": True}),
+    ("L'Île au trésor", "litterature", "Robert Louis Stevenson", 1883, {"hc": "Treasure Island Stevenson", "alt": "Treasure Island", "pages": 288}),
+    ("La Nausée", "litterature", "Jean-Paul Sartre", 1938, {"hc": "Nausea Jean-Paul Sartre", "fr": True, "pages": 256, "awards": ["Nobel de littérature"]}),
+    ("Le Château", "litterature", "Franz Kafka", 1926, {"hc": "The Castle Franz Kafka", "alt": "Das Schloss", "pages": 416}),
 
     # =========================================================================
     # 2. ROMAN HISTORIQUE
@@ -120,6 +142,8 @@ T = [
     ("Mille soleils splendides", "historique", "Khaled Hosseini", 2007, {"hc": "A Thousand Splendid Suns Khaled Hosseini", "alt": "A Thousand Splendid Suns", "pages": 416}),
     ("Un gentleman à Moscou", "historique", "Amor Towles", 2016, {"hc": "A Gentleman in Moscow Amor Towles", "alt": "A Gentleman in Moscow", "pages": 480}),
     ("La Maison aux esprits", "historique", "Isabel Allende", 1982, {"hc": "The House of the Spirits Isabel Allende", "alt": "La casa de los espíritus", "pages": 480}),
+    ("À l'Ouest, rien de nouveau", "historique", "Erich Maria Remarque", 1929, {"hc": "All Quiet on the Western Front Remarque", "alt": "Im Westen nichts Neues", "pages": 296, "canon": True}),
+    ("Le Guépard", "historique", "Giuseppe Tomasi di Lampedusa", 1958, {"hc": "The Leopard Lampedusa", "alt": "Il Gattopardo", "pages": 320, "canon": True}),
 
     # =========================================================================
     # 3. SF & FANTASY
@@ -225,6 +249,9 @@ T = [
     ("Le Monde de Sophie", "philo", "Jostein Gaarder", 1991, {"hc": "Sophie's World Jostein Gaarder", "alt": "Sophie's World", "pages": 544}),
     ("Les Consolations de la philosophie", "philo", "Alain de Botton", 2000, {"hc": "The Consolations of Philosophy Alain de Botton", "pages": 272}),
     ("La Société du spectacle", "philo", "Guy Debord", 1967, {"hc": "The Society of the Spectacle Guy Debord", "fr": True, "pages": 224}),
+    ("Le Banquet", "philo", "Platon", -380, {"hc": "The Symposium Plato", "pages": 128, "canon": True}),
+    ("Léviathan", "philo", "Thomas Hobbes", 1651, {"hc": "Leviathan Thomas Hobbes", "pages": 520, "canon": True}),
+    ("De la démocratie en Amérique", "philo", "Alexis de Tocqueville", 1835, {"hc": "Democracy in America Tocqueville", "fr": True, "pages": 800, "canon": True}),
 
     # =========================================================================
     # 6. DÉVELOPPEMENT PERSONNEL & PSYCHOLOGIE
@@ -347,9 +374,12 @@ def main() -> None:
             "authors": authors,
             "year": year,
         }
-        for k in ("hc", "alt", "awards", "fr", "pages", "wiki"):
+        for k in ("hc", "alt", "awards", "fr", "pages", "wiki", "canon"):
             if k in extra:
                 row[k] = extra[k]
+        # Les classiques majeurs antérieurs à 1975 du socle curaté (littérature & philo) sont considérés canoniques
+        if "canon" not in row and year < 1975 and category in ("litterature", "philo", "historique", "sff"):
+            row["canon"] = True
         titles.append(row)
 
     out = ROOT / "data" / "novels_referentiel.json"

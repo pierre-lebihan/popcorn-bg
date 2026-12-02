@@ -447,6 +447,7 @@
         [
           item.title,
           item.alt,
+          item.seriesName,
           item.authors,
           item.year,
           catInfo ? catInfo.label : "",
@@ -833,7 +834,8 @@
     }
     if (state.shelf === "novels") {
       return [
-        ["imdb", "⭐ Note Hardcover"],
+        ["imdb", "🏆 Classement équilibré"],
+        ["hc", "⭐ Note brute Hardcover"],
         ["votes", "🔥 Popularité (votes)"],
         ["pages", "⚡ Plus courts (pages)"],
         ["year", "📅 Plus récents"],
@@ -866,8 +868,10 @@
     if (state.shelf === "novels") {
       return [
         ["none", "Tous"],
-        ["masterpiece", "⭐ Chefs-d'œuvre (4.3+)"],
+        ["masterpiece", "⭐ Chefs-d'œuvre"],
         ["prized", "🏆 Primés (Goncourt, Pulitzer…)"],
+        ["oneshot", "📕 Livres uniques"],
+        ["saga", "📚 Sagas / Séries"],
         ["short", "⚡ Courts (≤ 250 p.)"],
         ["long", "🧱 Pavés (500+ p.)"],
         ["fr", "🇫🇷 Auteurs francophones"],
@@ -1672,8 +1676,10 @@
             return false;
           }
         }
-        if (state.preset === "masterpiece" && (item.hcRating || 0) < 4.3) return false;
+        if (state.preset === "masterpiece" && !((item.score || 0) >= 8.5 || (item.hcRating || 0) >= 4.35)) return false;
         if (state.preset === "prized" && !(item.awards && item.awards.length)) return false;
+        if (state.preset === "saga" && !(item.tomesCount >= 2)) return false;
+        if (state.preset === "oneshot" && item.tomesCount >= 2) return false;
         if (state.preset === "short" && !(item.pages > 0 && item.pages <= 250)) return false;
         if (state.preset === "long" && (item.pages || 0) < 500) return false;
         if (state.preset === "fr" && !item.fr) return false;
@@ -2160,6 +2166,26 @@
       item.awards && item.awards.length
         ? '<span class="badge-tmdb">🏆 ' + esc(item.awards[0]) + "</span>"
         : "";
+    const isSaga = item.tomesCount >= 2 && item.volumes && item.volumes.length >= 2;
+    let tomesRow = "";
+    if (isSaga) {
+      let vols = item.volumes;
+      if (vols.length > 6) vols = vols.slice(0, 4).concat([null], vols.slice(-1));
+      tomesRow =
+        '<div class="seasons-mini">' +
+        vols
+          .map((v) => {
+            if (!v) return '<span class="s-pill">…</span>';
+            const cls = "s-pill" + (v.rating >= 4.4 ? " high" : "");
+            return '<span class="' + cls + '">T' + v.pos + (v.rating ? ":" + v.rating.toFixed(1) : "") + "</span>";
+          })
+          .join("") +
+        "</div>";
+    }
+    const subLine =
+      isSaga && item.seriesName && norm(item.seriesName) !== norm(item.title)
+        ? item.authors + " · Saga : " + item.seriesName
+        : item.authors;
     return (
       '<article class="media-card ' +
       (isMuted ? "is-vu" : "") +
@@ -2176,20 +2202,22 @@
       '</span><span class="card-year">' +
       esc(fmtYear(item.year)) +
       "</span></div>" +
-      '<div class="card-orig">' + esc(item.authors) + "</div>" +
+      '<div class="card-orig">' + esc(subLine) + "</div>" +
       '<div class="scores-row">' +
       (item.hcRating
-        ? '<span class="badge-imdb">★ ' + fmt1(item.hcRating) + "/5" + (item.votes ? ' <span class="votes">(' + fmtVotes(item.votes) + ")</span>" : "") + "</span>"
+        ? '<span class="badge-imdb">★ ' + fmt1(item.hcRating) + "/5" + (isSaga ? " saga" : "") + (item.votes ? ' <span class="votes">(' + fmtVotes(item.votes) + ")</span>" : "") + "</span>"
         : "") +
       (item.pages ? '<span class="badge-tmdb">📄 ' + item.pages + " p.</span>" : "") +
       awardPill +
       "</div>" +
       '<div class="meta-tags"><span class="kind-pill ' + esc(item.kind || "fiction") + '">' + esc(novelCatLabel(item)) + "</span>" +
+      (isSaga ? '<span class="genre-pill">📚 ' + item.tomesCount + " tomes</span>" : "") +
       (item.fr ? '<span class="genre-pill">🇫🇷 FR</span>' : "") +
       extraGenres +
       "</div>" +
       whoRow(item) +
       (item.overview ? '<div class="card-overview">' + esc(item.overview) + "</div>" : "") +
+      tomesRow +
       "</div></article>"
     );
   }
@@ -3282,16 +3310,22 @@
     }
     html += '<div class="sheet-top"><div class="sheet-poster">' + posterHtml + "</div>";
     html += '<button type="button" class="sheet-close" data-action="close-modal" aria-label="Fermer">✕</button>';
+    const isSaga = item.tomesCount >= 2 && item.volumes && item.volumes.length >= 2;
     html += '<div class="sheet-info"><div class="sheet-title">' + esc(item.title) + "</div>";
-    html += '<div class="card-orig" style="white-space:normal">' + esc(item.authors) + (item.alt ? " · " + esc(item.alt) : "") + "</div>";
+    html +=
+      '<div class="card-orig" style="white-space:normal">' +
+      esc(item.authors) +
+      (isSaga && item.seriesName ? " · Saga : " + esc(item.seriesName) : "") +
+      (item.alt ? " · " + esc(item.alt) : "") +
+      "</div>";
     html += '<div class="scores-row" style="margin-top:2px">';
     if (item.hcRating) {
       html +=
-        '<span class="badge-imdb">★ ' + fmt1(item.hcRating) + "/5 Hardcover" +
+        '<span class="badge-imdb">★ ' + fmt1(item.hcRating) + "/5 " + (isSaga ? "moy. saga" : "Hardcover") +
         (item.votes ? ' <span class="votes">(' + fmtVotes(item.votes) + ")</span>" : "") +
         "</span>";
     }
-    if (item.pages) html += '<span class="badge-tmdb">📄 ' + item.pages + " pages</span>";
+    if (item.pages) html += '<span class="badge-tmdb">📄 ' + item.pages + " pages" + (isSaga ? " (T1)" : "") + "</span>";
     if (item.year !== "" && item.year !== null && item.year !== undefined) {
       html += '<span class="card-year">' + esc(fmtYear(item.year)) + "</span>";
     }
@@ -3301,6 +3335,7 @@
       '<div class="meta-tags"><span class="kind-pill ' + esc(item.kind || "fiction") + '">' +
       esc(catInfo ? catInfo.emoji + " " + catInfo.label : novelCatLabel(item)) +
       "</span>" +
+      (isSaga ? '<span class="genre-pill">📚 Saga · ' + item.tomesCount + " tomes</span>" : "") +
       (item.fr ? '<span class="genre-pill">🇫🇷 Auteur francophone</span>' : "") +
       (item.awards || []).map((a) => '<span class="genre-pill">🏆 ' + esc(a) + "</span>").join("") +
       (item.genres || [])
@@ -3317,6 +3352,26 @@
       html += "</div>";
     }
     html += renderNovelTracking(item);
+    if (isSaga) {
+      html +=
+        '<div class="sheet-section"><div class="sheet-section-title"><span>📚 Tomes de la saga (' +
+        item.volumes.length +
+        ')</span></div><ul class="cite-list">';
+      item.volumes.forEach((v) => {
+        const meta = [v.year ? fmtYear(v.year) : "", v.pages ? v.pages + " p." : ""].filter(Boolean).join(" · ");
+        html +=
+          "<li><strong>Tome " +
+          v.pos +
+          "</strong> — " +
+          esc(v.title) +
+          (meta ? ' <span class="cite-line" style="display:inline">(' + esc(meta) + ")</span>" : "") +
+          (v.rating
+            ? ' <span class="cite-pts">★ ' + fmt1(v.rating) + "/5" + (v.votes ? " · " + fmtVotes(v.votes) : "") + "</span>"
+            : "") +
+          "</li>";
+      });
+      html += "</ul></div>";
+    }
     if (item.overview) {
       html +=
         '<div class="sheet-section"><div class="sheet-section-title"><span>Résumé</span></div><p class="sheet-overview" style="white-space:pre-line">' +
