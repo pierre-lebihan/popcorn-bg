@@ -250,6 +250,9 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q -r requirements.txt
+      - name: Charger le catalogue Xbox pour rattacher les fiches Mac et leurs notes
+        continue-on-error: true
+        run: curl -fsSL --retry 2 --max-time 20 --remove-on-error "$PAGES_BASE/games.json" -o docs/games.json
       - name: Compatibilité Apple Silicon sur Steam
         continue-on-error: true
         timeout-minutes: 4
