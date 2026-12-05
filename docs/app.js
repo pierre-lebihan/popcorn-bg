@@ -1058,6 +1058,12 @@
       return '<span class="badge-tmdb">★ ' + fmt1(item.storeRating) + "/5 " + esc(item.storeRatingLabel) +
         ' <span class="votes">(' + fmtVotes(item.storeVotes) + ' avis)</span></span>';
     }
+    if (item.extraRating) {
+      const r = item.extraRating;
+      const value = r.max === 5 ? fmt1(r.value) : Math.round(r.value);
+      return '<span class="badge-tmdb">★ ' + value + "/" + r.max + " " + esc(r.label) +
+        ' <span class="votes">(' + fmtVotes(r.votes) + ' avis)</span></span>';
+    }
     return '<span class="badge-tmdb">Note indisponible</span>';
   }
 
@@ -1297,6 +1303,11 @@
       if (!game.score && game.storeVotes >= 20) {
         game.score = game.storeRating * 20 * game.storeVotes / (game.storeVotes + 100);
         game.votes = game.storeVotes;
+      }
+      if (!game.scoreSrc && !game.storeVotes && game.extraRating) {
+        const r = game.extraRating;
+        game.score = (100 * r.value / r.max) * r.votes / (r.votes + 100);
+        game.votes = r.votes;
       }
       prepareItem(game);
     }
@@ -3638,6 +3649,10 @@
     for (const [url, label] of stores) {
       if (url) html += '<a class="btn-action" href="' + esc(url) + '" target="_blank" rel="noopener">' +
         esc(label) + ' ↗</a>';
+    }
+    if (!item.scoreSrc && !item.storeVotes && item.extraRating?.url) {
+      html += '<a class="btn-action" href="' + esc(item.extraRating.url) + '" target="_blank" rel="noopener">Avis ' +
+        esc(item.extraRating.label) + ' ↗</a>';
     }
     const xboxId = item.tier ? item.id : item.cloudId;
     if (xboxId) {

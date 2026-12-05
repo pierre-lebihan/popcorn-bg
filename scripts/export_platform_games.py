@@ -72,6 +72,21 @@ def restore_mac_metadata(games):
             game.setdefault(key, value)
 
 
+def mac_review_links(raw):
+    raw = re.sub(r"<!--.*?-->", "", raw, flags=re.S)
+    links = {}
+    itch = re.search(r"\{\{Availability/row\s*\|\s*itch\.io\s*\|\s*"
+                     r"(https://[a-z0-9-]+\.itch\.io/[a-z0-9-]+)/?\s*\|", raw, re.I)
+    if itch:
+        links["itchUrl"] = itch[1]
+    slug = re.search(r"\{\{Infobox game/row/reception\s*\|\s*IGDB\s*\|\s*([a-z0-9-]+)\s*\|", raw, re.I)
+    if not slug or slug[1] == "link":
+        slug = re.search(r"^\|igdb[ \t]*=[ \t]*([a-z0-9-]+)[ \t]*$", raw, re.M | re.I)
+    if slug and slug[1] != "link":
+        links["igdbReviewSlug"] = slug[1]
+    return links
+
+
 def load_mac_store_ids(games):
     # Les liens proviennent de la fiche du jeu, y compris pour les titres homonymes.
     by_title = {unquote(urlparse(g["platforms"]["macWiki"]).path.removeprefix("/wiki/")).replace("_", " "): g
@@ -87,6 +102,7 @@ def load_mac_store_ids(games):
                 if not g or not page.get("revisions"):
                     continue
                 raw = page["revisions"][0]["slots"]["main"]["*"]
+                g.update(mac_review_links(raw))
                 steam = re.search(r"^\|\s*steam appid\s*=\s*(\d+)[ \t]*$", raw, re.M | re.I)
                 apple = re.search(r"\{\{Availability/row\s*\|\s*MacApp\s*\|\s*id(\d+)\s*\|", raw, re.I)
                 if steam:
@@ -135,12 +151,15 @@ def load_mac_apple_reviews(games):
         if g.get("macAppStoreId") and not g.get("steam", {}).get("total"):
             by_apple.setdefault(g["macAppStoreId"], []).append(g)
     pending = set(by_apple)
+    mobile_matches = {}
     for country in (MARKET, "US"):
         for batch in batches(sorted(pending), 40):
             try:
                 apps = request(APPLE + "/lookup", country=country, id=",".join(batch)).json()["results"]
                 for app in apps:
                     appid = str(app["trackId"])
+                    if app.get("artistId") and app.get("trackName"):
+                        mobile_matches[appid] = (app["artistId"], norm(app["trackName"]))
                     for g in by_apple.get(appid, []):
                         if app.get("artworkUrl512") and not g.get("cover"):
                             g["cover"] = app["artworkUrl512"]
@@ -154,13 +173,93 @@ def load_mac_apple_reviews(games):
                 pending.difference_update(appid for appid in batch if any(
                     g.get("storeRatingLabel") == f"App Store {MARKET}" for g in by_apple[appid]))
 
+    # Les éditions Apple Arcade Mac et iPhone ont souvent deux identifiants.
+    by_artist = {}
+    for appid in pending:
+        if appid in mobile_matches:
+            by_artist.setdefault(mobile_matches[appid], []).extend(by_apple[appid])
+    for batch in batches(sorted({artist for artist, title in by_artist}), 5):
+        try:
+            apps = request(APPLE + "/lookup", country="US", entity="software", limit=200,
+                           id=",".join(map(str, batch))).json()["results"]
+            matches = {}
+            for app in apps:
+                key = (app.get("artistId"), norm(app.get("trackName")))
+                if key in by_artist and app.get("kind") == "software" and "6014" in map(str, app.get("genreIds", [])):
+                    matches.setdefault(key, {})[app["trackId"]] = app
+            for key, editions in matches.items():
+                if len(editions) != 1:
+                    continue
+                app = next(iter(editions.values()))
+                if app.get("userRatingCount") and app.get("averageUserRating"):
+                    for game in by_artist[key]:
+                        game["extraRating"] = {"label": "App Store iPhone/iPad US", "max": 5,
+                                               "value": app["averageUserRating"], "votes": app["userRatingCount"],
+                                               "url": f"https://apps.apple.com/us/app/id{app['trackId']}"}
+        except (ValueError, KeyError, OSError) as error:
+            log(f"App Store iPhone/iPad (avis Mac) : {error}")
 
-def igdb_candidates():
+
+def load_itch_reviews(games):
+    for g in games:
+        if not g.get("itchUrl") or g.get("extraRating", {}).get("label", "").startswith("App Store"):
+            continue
+        try:
+            soup = BeautifulSoup(request(g["itchUrl"]).content, "html.parser")
+            rating = soup.select_one('[itemprop="aggregateRating"]')
+            if rating:
+                value = rating.select_one('[itemprop="ratingValue"][content]')
+                count = rating.select_one('[itemprop="ratingCount"][content]')
+                if value and count and 0 < float(value["content"]) <= 5 and int(count["content"]) > 0:
+                    g["extraRating"] = {"label": "itch.io", "max": 5, "value": float(value["content"]),
+                                        "votes": int(count["content"]), "url": g["itchUrl"]}
+        except (ValueError, OSError) as error:
+            log(f"itch.io {g['title']} : {error}")
+
+
+def load_igdb_reviews(games, client):
+    # Le slug du wiki peut désigner le jeu d’origine d’un port communautaire.
+    # Exige aussi le titre de l’édition, ou le titre et le studio pour la recherche sans slug.
+    for batch in batches(games, 35):
+        titles = ",".join(json.dumps(g["title"], ensure_ascii=False) for g in batch)
+        slugs = ",".join(json.dumps(slug) for g in batch if (slug := g.get("igdbReviewSlug")))
+        where = f"(platforms = (14) & name = ({titles}))"
+        if slugs:
+            where += f" | slug = ({slugs})"
+        try:
+            rows = client.q("games", "fields name,slug,platforms,rating,rating_count,aggregated_rating,aggregated_rating_count,"
+                            f"involved_companies.developer,involved_companies.company.name; where ({where}); limit 500;")
+        except (ValueError, KeyError, OSError, RuntimeError) as error:
+            log(f"IGDB (avis Mac) : {error}")
+            continue
+        for g in batch:
+            title = norm(re.sub(r" \(\d{4}\)$", "", g["title"]))
+            matches = []
+            for row in rows:
+                if norm(row["name"]) != title:
+                    continue
+                devs = {norm(c["company"]["name"]) for c in row.get("involved_companies", [])
+                        if c.get("developer") and c.get("company", {}).get("name")}
+                studios = {norm(name) for name in g.get("developer", "").split(",")} - {""}
+                if g.get("igdbReviewSlug"):
+                    if row["slug"] == g["igdbReviewSlug"]:
+                        matches.append(row)
+                elif 14 in row.get("platforms", []) and studios & devs:
+                    matches.append(row)
+            if len(matches) != 1:
+                continue
+            row = matches[0]
+            for field, label in (("rating", "IGDB joueurs"), ("aggregated_rating", "IGDB presse")):
+                if row.get(field + "_count") and row.get(field) is not None:
+                    g["extraRating"] = {"label": label, "max": 100, "value": row[field],
+                                        "votes": row[field + "_count"], "url": "https://www.igdb.com/games/" + row["slug"]}
+                    break
+
+
+def igdb_candidates(client):
     empty = {"ios": {}, "android": {}, "mac": {}, "mp": {}}
-    credentials = (os.getenv("TWITCH_CLIENT_ID"), os.getenv("TWITCH_CLIENT_SECRET"))
-    if not all(credentials):
+    if not client:
         return empty
-    client = Igdb(*credentials)
     candidates = {"ios": {}, "android": {}, "mac": {}, "mp": {}}
     for platform in (34, 39):  # Android, iOS
         for g in client.q("games", f"fields slug,websites.url,{IGDB_MP_FIELDS}; "
@@ -301,6 +400,8 @@ def merge(sources, curated, cloud, previous):
                 if st.get("total") and "percent" in st:
                     row.update(score=steamdb_rating(st["percent"] * st["total"] / 100, st["total"]),
                                votes=st["total"], scoreSrc="steam")
+            if platform == "macWiki" and g.get("extraRating"):
+                row["extraRating"] = g["extraRating"]
             if not row.get("mp") and g.get("mp"):
                 row["mp"] = g["mp"]
             if g.get("storeVotes", 0) > row.get("storeVotes", 0):
@@ -325,8 +426,12 @@ def main():
         previous = json.loads(args.out.read_text()) if args.out.exists() else request(PUBLISHED).json()
     except (ValueError, OSError):
         previous = {}
+    client = None
     try:
-        candidates = igdb_candidates()
+        credentials = (os.getenv("TWITCH_CLIENT_ID"), os.getenv("TWITCH_CLIENT_SECRET"))
+        if all(credentials):
+            client = Igdb(*credentials)
+        candidates = igdb_candidates(client)
     except (ValueError, OSError, KeyError, RuntimeError) as error:
         log(f"IGDB mobile : {error}")
         candidates = {"ios": {}, "android": {}, "mac": {}, "mp": {}}
@@ -349,7 +454,8 @@ def main():
             if not game.get("mp") and prev_game.get("mp"):
                 game["mp"] = prev_game["mp"]
             if key == "mac":
-                for field in ("steam", "macAppStoreId", "cover", "storeVotes", "storeRating", "storeRatingLabel"):
+                for field in ("steam", "macAppStoreId", "cover", "storeVotes", "storeRating", "storeRatingLabel",
+                              "itchUrl", "igdbReviewSlug", "extraRating"):
                     if field in prev_game:
                         game.setdefault(field, prev_game[field])
             by_link[link] = game
@@ -363,6 +469,11 @@ def main():
             load_mac_store_ids(sources[key])
             load_mac_steam_reviews(sources[key])
             load_mac_apple_reviews(sources[key])
+            unrated = [g for g in sources[key] if not g.get("steam", {}).get("total") and not g.get("storeVotes")]
+            load_itch_reviews(unrated)
+            if client:
+                load_igdb_reviews([g for g in unrated if not g.get("extraRating") or
+                                   g["extraRating"]["label"].startswith("IGDB")], client)
         log(f"Catalogue {key} : {len(fresh)} jeux vérifiés, {len(by_link)} au total")
     if not all(sources.values()):
         log("Une source est vide, les fiches éditoriales restent disponibles.")
