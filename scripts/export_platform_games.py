@@ -62,6 +62,16 @@ def batches(items, size):
         yield items[start:start + size]
 
 
+def restore_mac_metadata(games):
+    # PCGamingWiki peut refuser les requêtes de GitHub Actions. Le dernier export
+    # publié est prioritaire sur cet instantané vérifié depuis les mêmes sources.
+    cache = json.loads((ROOT_DIR / "data/mac-store-cache.json").read_text())
+    for game in games:
+        cached = cache.get(game["platforms"]["macWiki"], {})
+        for key, value in cached.items():
+            game.setdefault(key, value)
+
+
 def load_mac_store_ids(games):
     # Les liens proviennent de la fiche du jeu, y compris pour les titres homonymes.
     by_title = {unquote(urlparse(g["platforms"]["macWiki"]).path.removeprefix("/wiki/")).replace("_", " "): g
@@ -87,6 +97,8 @@ def load_mac_store_ids(games):
                     g["macAppStoreId"] = apple[1]
         except (ValueError, KeyError, OSError) as error:
             log(f"PCGamingWiki (liens boutiques) : {error}")
+            if isinstance(error, requests.HTTPError) and error.response.status_code in (403, 429):
+                break
 
 
 def load_mac_steam_reviews(games):
@@ -347,6 +359,7 @@ def main():
                 game["mp"] = candidates["mp"][slug]
         sources[key] = list(by_link.values())
         if key == "mac":
+            restore_mac_metadata(sources[key])
             load_mac_store_ids(sources[key])
             load_mac_steam_reviews(sources[key])
             load_mac_apple_reviews(sources[key])

@@ -97,7 +97,7 @@ jobs:
             echo "$CHANGED" | grep -qE '^(scripts/export_bd\.py|data/bd_referentiel\.json)$' && bd=true || true
             echo "$CHANGED" | grep -qE '^(scripts/export_novels\.py|data/novels_referentiel\.json)$' && novels=true || true
             echo "$CHANGED" | grep -qE '^scripts/export_games\.py$' && games=true || true
-            echo "$CHANGED" | grep -qE '^(scripts/export_(steam_mac|platform_games)\.py|docs/platform-games\.json)$' && platforms=true || true
+            echo "$CHANGED" | grep -qE '^(scripts/export_(steam_mac|platform_games)\.py|docs/platform-games\.json|data/mac-store-cache\.json)$' && platforms=true || true
 
             # Si un JSON n'existe pas encore en prod sur Pages, on le génère automatiquement
             curl -fsI "$PAGES_BASE/books.json" >/dev/null 2>&1 || books=true
