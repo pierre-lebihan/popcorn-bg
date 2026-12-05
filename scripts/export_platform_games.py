@@ -7,12 +7,12 @@ import os
 import re
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
-from urllib.parse import parse_qs, urljoin, urlparse
+from urllib.parse import parse_qs, unquote, urljoin, urlparse
 
 from bs4 import BeautifulSoup
 import requests
 
-from export_games import Igdb, ROOT_DIR, UA, log, multiplayer_from_igdb, norm
+from export_games import Igdb, ROOT_DIR, UA, log, multiplayer_from_igdb, norm, steamdb_rating
 
 MARKET = "BG"
 WIKI = "https://www.pcgamingwiki.com"
@@ -54,6 +54,93 @@ def mac_games(candidates=None):
                     entry["igdbSlug"] = slug
                 games.append(entry)
     return games
+
+
+def batches(items, size):
+    items = list(items)
+    for start in range(0, len(items), size):
+        yield items[start:start + size]
+
+
+def load_mac_store_ids(games):
+    # Les liens proviennent de la fiche du jeu, y compris pour les titres homonymes.
+    by_title = {unquote(urlparse(g["platforms"]["macWiki"]).path.removeprefix("/wiki/")).replace("_", " "): g
+                for g in games}
+    for batch in batches(by_title, 25):
+        try:
+            query = request(WIKI + "/w/api.php", action="query", format="json", prop="revisions",
+                            rvprop="content", rvslots="main", titles="|".join(batch)).json()["query"]
+            normalized = {n["to"]: n["from"] for n in query.get("normalized", [])}
+            for page in query["pages"].values():
+                title = page["title"]
+                g = by_title.get(normalized.get(title, title))
+                if not g or not page.get("revisions"):
+                    continue
+                raw = page["revisions"][0]["slots"]["main"]["*"]
+                steam = re.search(r"^\|\s*steam appid\s*=\s*(\d+)[ \t]*$", raw, re.M | re.I)
+                apple = re.search(r"\{\{Availability/row\s*\|\s*MacApp\s*\|\s*id(\d+)\s*\|", raw, re.I)
+                if steam:
+                    appid = int(steam[1])
+                    if g.get("steam", {}).get("appid") != appid:
+                        g["steam"] = {"appid": appid}
+                if apple:
+                    g["macAppStoreId"] = apple[1]
+        except (ValueError, KeyError, OSError) as error:
+            log(f"PCGamingWiki (liens boutiques) : {error}")
+
+
+def load_mac_steam_reviews(games):
+    by_steam = {}
+    for g in games:
+        if appid := g.get("steam", {}).get("appid"):
+            by_steam.setdefault(appid, []).append(g)
+    for batch in batches(by_steam, 40):
+        payload = {"ids": [{"appid": appid} for appid in batch],
+                   "context": {"country_code": MARKET, "language": "english"},
+                   "data_request": {"include_reviews": True, "include_assets": True}}
+        try:
+            result = request("https://api.steampowered.com/IStoreBrowseService/GetItems/v1/",
+                             input_json=json.dumps(payload, separators=(",", ":"))).json()
+            for item in result["response"].get("store_items", []):
+                if item.get("success") != 1 or item.get("appid") not in by_steam:
+                    continue
+                reviews = item.get("reviews", {}).get("summary_filtered", {})
+                assets = item.get("assets", {})
+                image = assets.get("library_capsule") or assets.get("header")
+                for g in by_steam[item["appid"]]:
+                    if reviews.get("review_count") and "percent_positive" in reviews:
+                        g["steam"].update(total=reviews["review_count"], percent=reviews["percent_positive"])
+                    if image and assets.get("asset_url_format"):
+                        path = assets["asset_url_format"].replace("${FILENAME}", image)
+                        g["cover"] = "https://shared.fastly.steamstatic.com/store_item_assets/" + path
+        except (ValueError, KeyError, OSError) as error:
+            log(f"Steam (avis Mac) : {error}")
+
+
+def load_mac_apple_reviews(games):
+    by_apple = {}
+    for g in games:
+        if g.get("macAppStoreId") and not g.get("steam", {}).get("total"):
+            by_apple.setdefault(g["macAppStoreId"], []).append(g)
+    pending = set(by_apple)
+    for country in (MARKET, "US"):
+        for batch in batches(sorted(pending), 40):
+            try:
+                apps = request(APPLE + "/lookup", country=country, id=",".join(batch)).json()["results"]
+                for app in apps:
+                    appid = str(app["trackId"])
+                    for g in by_apple.get(appid, []):
+                        if app.get("artworkUrl512") and not g.get("cover"):
+                            g["cover"] = app["artworkUrl512"]
+                        if app.get("userRatingCount") and app.get("averageUserRating"):
+                            g.update(storeRating=app["averageUserRating"], storeVotes=app["userRatingCount"],
+                                     storeRatingLabel=f"App Store {country}")
+                            pending.discard(appid)
+            except (ValueError, KeyError, OSError) as error:
+                log(f"App Store {country} (avis Mac) : {error}")
+                # En cas de panne locale, conserve les notes BG déjà connues.
+                pending.difference_update(appid for appid in batch if any(
+                    g.get("storeRatingLabel") == f"App Store {MARKET}" for g in by_apple[appid]))
 
 
 def igdb_candidates():
@@ -196,6 +283,12 @@ def merge(sources, curated, cloud, previous):
                 row["cloudId"] = cloud_id
             if not row.get("cover") and g.get("cover"):
                 row["cover"] = g["cover"]
+            if platform == "macWiki" and g.get("steam"):
+                st = g["steam"]
+                row["steam"] = st
+                if st.get("total") and "percent" in st:
+                    row.update(score=steamdb_rating(st["percent"] * st["total"] / 100, st["total"]),
+                               votes=st["total"], scoreSrc="steam")
             if not row.get("mp") and g.get("mp"):
                 row["mp"] = g["mp"]
             if g.get("storeVotes", 0) > row.get("storeVotes", 0):
@@ -243,12 +336,20 @@ def main():
                 game["igdbSlug"] = prev_game["igdbSlug"]
             if not game.get("mp") and prev_game.get("mp"):
                 game["mp"] = prev_game["mp"]
+            if key == "mac":
+                for field in ("steam", "macAppStoreId", "cover", "storeVotes", "storeRating", "storeRatingLabel"):
+                    if field in prev_game:
+                        game.setdefault(field, prev_game[field])
             by_link[link] = game
         for game in by_link.values():
             slug = game.get("igdbSlug")
             if slug and candidates["mp"].get(slug):
                 game["mp"] = candidates["mp"][slug]
         sources[key] = list(by_link.values())
+        if key == "mac":
+            load_mac_store_ids(sources[key])
+            load_mac_steam_reviews(sources[key])
+            load_mac_apple_reviews(sources[key])
         log(f"Catalogue {key} : {len(fresh)} jeux vérifiés, {len(by_link)} au total")
     if not all(sources.values()):
         log("Une source est vide, les fiches éditoriales restent disponibles.")

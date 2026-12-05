@@ -1036,7 +1036,7 @@
 
   function steamPct(item) {
     const st = item.steam || {};
-    return st.total ? Math.round((100 * (st.pos || 0)) / st.total) : 0;
+    return st.percent ?? (st.total ? Math.round((100 * (st.pos || 0)) / st.total) : 0);
   }
 
   // Badge de note principal : Steam, sinon presse (IGDB), sinon Store Xbox
@@ -1058,7 +1058,7 @@
       return '<span class="badge-tmdb">★ ' + fmt1(item.storeRating) + "/5 " + esc(item.storeRatingLabel) +
         ' <span class="votes">(' + fmtVotes(item.storeVotes) + ' avis)</span></span>';
     }
-    return '<span class="badge-tmdb">Pas encore de note</span>';
+    return '<span class="badge-tmdb">Note indisponible</span>';
   }
 
   function gameLabel(user, item) {
@@ -1281,9 +1281,15 @@
         game.cover ||= cloud.cover;
         game.igdbSlug ||= cloud.igdbSlug;
         cloud.macSource = game.macSource;
-        for (const field of ["year", "genres", "overview", "score", "scoreSrc", "steam", "votes",
+        for (const field of ["year", "genres", "overview",
                              "press", "xboxRating", "xboxVotes", "hours"]) {
           if (cloud[field]) game[field] = cloud[field];
+        }
+        if (game.scoreSrc !== "steam" && cloud.scoreSrc) {
+          Object.assign(game, { score: cloud.score, scoreSrc: cloud.scoreSrc, votes: cloud.votes });
+          if (cloud.steam?.appid) game.steam = cloud.steam;
+        } else if (!game.steam?.appid && cloud.steam?.appid) {
+          game.steam = cloud.steam;
         }
         if (isMulti(cloud)) game.mp = cloud.mp;
         else if (isMulti(game)) cloud.mp = game.mp;
