@@ -319,6 +319,7 @@
     gameShelf: "cloud",
     gamePlatformFilter: "",
     xboxCloudOnly: false,
+    gameOrigin: "",
     gamePlayers: 0,
 
     epQuery: "",
@@ -996,6 +997,31 @@
     return Boolean(game.platforms?.macSteam || game.platforms?.mac || game.platforms?.macWiki);
   }
 
+  // Rayon Mac : jeu PC ou console porté sur Mac, ou jeu iPhone/iPad qui tourne aussi sur Mac.
+  // L'export tranche (presse, boutiques PC, date de première sortie) ; à défaut, on le déduit des liens connus.
+  function gameOrigin(game) {
+    if (game.origin) return game.origin;
+    if (game.cloudId || game.tier || game.steam?.appid) return "pc";
+    return game.platforms?.ios || game.platforms?.android ? "mobile" : "pc";
+  }
+
+  function onSale(game) {
+    return (game.price?.pct || 0) > 0;
+  }
+
+  function fmtEuro(n) {
+    return Number(n).toLocaleString("fr-FR", { style: "currency", currency: "EUR" });
+  }
+
+  const STORE_NAMES = { steam: "Steam", gog: "GOG", epic: "Epic", battlenet: "Battle.net", macApp: "App Store", itch: "itch.io" };
+
+  function promoPill(item, long) {
+    if (!onSale(item)) return "";
+    const p = item.price;
+    return '<span class="genre-pill promo-pill">💸 −' + p.pct + " % · " + esc(fmtEuro(p.final)) +
+      (long ? " sur " + esc(STORE_NAMES[p.store] || p.store) + ' <s>' + esc(fmtEuro(p.base)) + "</s>" : "") + "</span>";
+  }
+
   function gameSource() {
     if (state.gameShelf === "cloud") return GAMES.games || [];
     if (state.gameShelf === "mac") return platformGames.filter(hasNativeMac);
@@ -1019,6 +1045,15 @@
 
   function xboxCloudChip() {
     return chip("toggle-xbox-cloud", "", "Aussi sur Xbox Cloud", state.xboxCloudOnly);
+  }
+
+  function platformShelfChips() {
+    let html = "";
+    if (state.gameShelf === "mac") {
+      html += [["pc", "🖥️ Jeux PC & console"], ["mobile", "📱 Portages mobiles"]]
+        .map(([val, label]) => chip("set-game-origin", val, label, state.gameOrigin === val)).join("");
+    }
+    return html + xboxCloudChip();
   }
 
   function gpPill(item) {
@@ -1047,7 +1082,7 @@
         ' <span class="votes">(' + fmtVotes(item.votes) + " avis)</span></span>"
       );
     }
-    if (item.scoreSrc === "presse") return '<span class="badge-imdb">📰 ' + Math.round(item.press) + "/100 presse</span>";
+    if (item.scoreSrc === "presse") return '<span class="badge-imdb">📰 ' + pressLabel(item) + "</span>";
     if (item.scoreSrc === "xbox") {
       return (
         '<span class="badge-imdb">★ ' + fmt1(item.xboxRating) + "/5 Xbox" +
@@ -1064,7 +1099,16 @@
       return '<span class="badge-tmdb">★ ' + value + "/" + r.max + " " + esc(r.label) +
         ' <span class="votes">(' + fmtVotes(r.votes) + ' avis)</span></span>';
     }
+    if (item.gogRating) {
+      return '<span class="badge-tmdb">★ ' + fmt1(item.gogRating.value) + "/5 GOG" +
+        ' <span class="votes">(' + fmtVotes(item.gogRating.votes) + ' avis)</span></span>';
+    }
+    if (item.press) return '<span class="badge-tmdb">📰 ' + pressLabel(item) + "</span>";
     return '<span class="badge-tmdb">Note indisponible</span>';
+  }
+
+  function pressLabel(item) {
+    return Math.round(item.press) + "/100 " + esc(item.pressSrc || "presse");
   }
 
   function gameLabel(user, item) {
@@ -1086,6 +1130,7 @@
     if (field === "hours") return list.some((g) => g.hours > 0);
     if (field === "new") return list.some(isNewGame);
     if (field === "leaving") return list.some((g) => g.leaving);
+    if (field === "promo") return list.some(onSale);
     if (field === "multi") return list.some(isMulti);
     if (field === "duoLocal") return list.some((g) => mpOf(g).local >= 2);
     if (field === "duoOnline") return list.some((g) => mpOf(g).online >= 2);
@@ -1172,6 +1217,7 @@
       ["short", "⏱️ Courts (≤ 10 h)"],
       ["new", "🆕 Ajoutés ce mois-ci"],
       ["leaving", "⏳ Quittent bientôt"],
+      ["promo", "💸 En promo"],
       ["recent", "📅 Sortis depuis 2023"],
       ["duoLocal", "🛋️ À plusieurs sur le même écran"],
       ["duoOnline", "☁️ À plusieurs en ligne (un compte chacun)"],
@@ -1221,6 +1267,45 @@
     c.keys.forEach((k) => ITEM_MAP.delete(k));
     items.forEach(prepareItem);
     c.keys = items.map((it) => it._key);
+    trackSeen(items);
+  }
+
+  /* « Nouveau » : fiches apparues depuis ta dernière visite. Ce navigateur retient le jour où il a vu chaque fiche
+     pour la première fois ; la première visite (ou un nouveau type de fiche) sert de référence, sans pastille. */
+  const SEEN_KEY = "popcorn_seen_v1";
+  const FRESH_DAYS = 3;
+  const FRESH = new Set();
+  let SEEN = null;
+
+  function trackSeen(items) {
+    if (!SEEN) {
+      try {
+        SEEN = JSON.parse(localStorage.getItem(SEEN_KEY) || "{}") || {};
+      } catch (e) {
+        SEEN = {};
+      }
+    }
+    const day = Math.floor(Date.now() / 86400000);
+    for (const it of items) {
+      const [kind, id] = [it._key.slice(0, it._key.indexOf(":")), it._key.slice(it._key.indexOf(":") + 1)];
+      const seen = SEEN[kind] || (SEEN[kind] = { _baseline: day });
+      if (!(id in seen)) seen[id] = seen._baseline === day ? 0 : day;
+      if (seen[id] && day - seen[id] < FRESH_DAYS) FRESH.add(it._key);
+      else FRESH.delete(it._key);
+    }
+    try {
+      localStorage.setItem(SEEN_KEY, JSON.stringify(SEEN));
+    } catch (e) {
+      /* stockage plein ou désactivé : pas de pastille */
+    }
+  }
+
+  function isFresh(item) {
+    return FRESH.has(item._key);
+  }
+
+  function freshPill(item) {
+    return isFresh(item) ? '<span class="genre-pill fresh-pill">✨ Nouveau</span>' : "";
   }
 
   function ensureCatalog(name, force) {
@@ -1800,6 +1885,7 @@
     let c = state.tab === "games" &&
       (state.gameShelf === "cloud" ? state.gamePlatformFilter : state.xboxCloudOnly) ? 1 : 0;
     if (state.tab === "games" && state.gamePlayers > 0) c++;
+    if (state.tab === "games" && state.gameShelf === "mac" && state.gameOrigin) c++;
     if (state.genre !== "all") c++;
     if (state.tab === "reading" && state.shelf === "bd" && state.bdAward !== "all") c++;
     if (state.preset !== "none") c++;
@@ -1808,11 +1894,17 @@
     return c;
   }
 
+  function tabSource(tab) {
+    if (tab === "games") return gameSource();
+    if (tab === "reading") return readingSource();
+    return (tab === "movies" ? DATA.movies : DATA.series) || [];
+  }
+
   function getFilteredList(forTab) {
     const tab = forTab || state.tab;
     const reading = tab === "reading";
     const games = tab === "games";
-    const source = games ? gameSource() : reading ? readingSource() : tab === "movies" ? DATA.movies : DATA.series;
+    const source = tabSource(tab);
     const bdShelf = reading && state.shelf === "bd";
     const novelShelf = reading && state.shelf === "novels";
     const qNorm = norm(state.q.trim());
@@ -1821,6 +1913,7 @@
 
     const filtered = source.filter((item) => {
       if (!matchStatus(item, status)) return false;
+      if (state.preset === "fresh" && !isFresh(item)) return false;
 
       if (state.genre !== "all" && !(item.genres || []).includes(state.genre)) return false;
       if (games) {
@@ -1833,6 +1926,8 @@
             if (item.tier !== state.gameTier) return false;
           } else if (!isGamePass(item)) return false;
         } else if (state.xboxCloudOnly && !item.cloudId) return false;
+        if (state.gameShelf === "mac" && state.gameOrigin && gameOrigin(item) !== state.gameOrigin) return false;
+        if (state.preset === "promo" && !onSale(item)) return false;
         if (state.preset === "masterpiece" && (item.score || 0) < 90) return false;
         if (state.preset === "short" && !(item.hours > 0 && item.hours <= 10)) return false;
         if (state.preset === "new" && !isNewGame(item)) return false;
@@ -2111,12 +2206,13 @@
       presets.push(["miniseries", "⚡ Format court (1 saison)"]);
       presets.push(["episodic", "🎭 Sitcoms & Anthologies"]);
     }
+    if (state.preset === "fresh" || tabSource(state.tab).some(isFresh)) presets.push(["fresh", "✨ Nouveaux depuis ta visite"]);
     const presetMap = Object.fromEntries(presets);
 
     // Ligne 1 : Plateformes (ou type de lecture) + filtres avancés actifs (supprimables en 1 toucher) + bouton Tous les filtres
     let row1 = '<div class="chip-scroll">';
     if (games) {
-      row1 += state.gameShelf === "cloud" ? cloudChips() : xboxCloudChip();
+      row1 += state.gameShelf === "cloud" ? cloudChips() : platformShelfChips();
     } else if (reading) {
       readingKinds().forEach(([val, lbl]) => (row1 += chip("set-book-kind", val, lbl, state.bookKind === val)));
     } else {
@@ -2201,7 +2297,7 @@
       advHtml += '<div class="adv-group"><div class="adv-label-row">Catalogue</div><div class="chip-wrap">' +
         gameShelfChips() + "</div></div>";
       advHtml += '<div class="adv-group"><div class="adv-label-row">Offre cloud et compatibilité</div><div class="chip-wrap">' +
-        (state.gameShelf === "cloud" ? cloudChips() : xboxCloudChip()) + "</div></div>";
+        (state.gameShelf === "cloud" ? cloudChips() : platformShelfChips()) + "</div></div>";
       const playerChips = gamePlayerChips(true);
       if (playerChips) {
         advHtml += '<div class="adv-group"><div class="adv-label-row"><span>Nombre de joueurs</span></div><div class="chip-wrap">' +
@@ -2337,7 +2433,7 @@
       '<div class="scores-row"><span class="tier-pill ' + esc(item.tier) + '">' + esc(TIER_LABEL[item.tier] || "") + " · " + ptsLabel(item.score) + "</span>" +
       (item.hcRating ? '<span class="badge-tmdb">★ ' + fmt1(item.hcRating) + "/5" + (item.votes ? " (" + fmtVotes(item.votes) + ")" : "") + "</span>" : "") +
       "</div>" +
-      '<div class="meta-tags"><span class="kind-pill ' + esc(item.kind) + '">' + esc(bdKindLabel(item)) + "</span>" +
+      '<div class="meta-tags">' + freshPill(item) + '<span class="kind-pill ' + esc(item.kind) + '">' + esc(bdKindLabel(item)) + "</span>" +
       '<span class="genre-pill">' + esc(bdModeLabel(item)) + "</span></div>" +
       '<div class="cite-line">' + esc(citeTxt) + "</div>" +
       whoRow(item) +
@@ -2409,7 +2505,7 @@
       (item.pages ? '<span class="badge-tmdb">📄 ' + item.pages + " p.</span>" : "") +
       awardPill +
       "</div>" +
-      '<div class="meta-tags"><span class="kind-pill ' + esc(item.kind || "fiction") + '">' + esc(novelCatLabel(item)) + "</span>" +
+      '<div class="meta-tags">' + freshPill(item) + '<span class="kind-pill ' + esc(item.kind || "fiction") + '">' + esc(novelCatLabel(item)) + "</span>" +
       (isSaga ? '<span class="genre-pill">📚 ' + item.tomesCount + " tomes</span>" : "") +
       (item.fr ? '<span class="genre-pill">🇫🇷 FR</span>' : "") +
       extraGenres +
@@ -2459,7 +2555,7 @@
       fmt1(item.score) +
       (item.votes ? ' <span class="votes">(' + fmtVotes(item.votes) + " notes)</span>" : "") +
       "</span></div>" +
-      '<div class="meta-tags"><span class="kind-pill ' +
+      '<div class="meta-tags">' + freshPill(item) + '<span class="kind-pill ' +
       esc(item.kind) +
       '">' +
       esc(kindLabel(item)) +
@@ -2507,9 +2603,9 @@
       '<div class="scores-row">' + gameScoreBadge(item) +
       (item.hours ? '<span class="badge-tmdb">⏱️ ~' + item.hours + " h</span>" : "") +
       "</div>" +
-      '<div class="meta-tags">' + gpPill(item) +
+      '<div class="meta-tags">' + freshPill(item) + gpPill(item) + promoPill(item) +
       (item.leaving ? '<span class="genre-pill warn-pill">⏳ Quitte bientôt</span>' : "") +
-      (isNewGame(item) ? '<span class="genre-pill new-pill">🆕 Nouveau</span>' : "") +
+      (isNewGame(item) && !isFresh(item) ? '<span class="genre-pill new-pill">🆕 Ce mois-ci</span>' : "") +
       mpPills(item) +
       genrePills +
       "</div>" +
@@ -2605,6 +2701,7 @@
       (item.tmdb ? '<span class="badge-tmdb">TMDB ' + fmt1(item.tmdb) + "</span>" : "") +
       "</div>" +
       '<div class="meta-tags">' +
+      freshPill(item) +
       provPills +
       genrePills +
       "</div>" +
@@ -2666,7 +2763,8 @@
     } else if (state.tab === "games") {
       html += '<div class="ref-banner">' +
         (state.gameShelf === "mac"
-          ? "Versions natives recensées par PCGamingWiki, Steam, l’App Store et les éditeurs."
+          ? "🍏 Jeux natifs Apple Silicon uniquement (PCGamingWiki, exigences Steam, App Store, éditeurs) · " +
+            "notes ramenées sur l’échelle Steam pour comparer avis Steam, presse et boutiques."
           : "Sélection " + esc(GAME_SHELVES[state.gameShelf]) + " · Consulte la fiche boutique pour les appareils compatibles.") +
         "</div>";
     } else if (state.tab === "reading" && state.shelf === "bd") {
@@ -2747,6 +2845,14 @@
           esc(names) +
           '</div><div class="catchup-banner-arrow">Filtrer →</div></div>';
       }
+    }
+
+    const fresh = isSearching || state.preset === "fresh" ? 0 : tabSource(state.tab).filter(isFresh).length;
+    if (fresh) {
+      html +=
+        '<div class="catchup-banner" data-action="set-preset" data-val="fresh"><div class="catchup-banner-text">✨ <strong>' +
+        fresh + (fresh > 1 ? " nouveautés" : " nouveauté") + "</strong> depuis ta dernière visite" +
+        '</div><div class="catchup-banner-arrow">Voir →</div></div>';
     }
 
     html +=
@@ -3744,11 +3850,11 @@
     const by = [item.developer, item.publisher && item.publisher !== item.developer ? item.publisher : ""].filter(Boolean).join(" · ");
     if (item.en || by) html += '<div class="card-orig" style="white-space:normal">' + esc([item.en, by].filter(Boolean).join(" — ")) + "</div>";
     html += '<div class="scores-row" style="margin-top:2px">' + rankPillsModalHtml(item) + gameScoreBadge(item, true);
-    if (item.scoreSrc !== "presse" && item.press) html += '<span class="badge-tmdb">📰 ' + Math.round(item.press) + "/100 presse</span>";
+    if (item.scoreSrc !== "presse" && item.press) html += '<span class="badge-tmdb">📰 ' + pressLabel(item) + "</span>";
     if (item.scoreSrc !== "xbox" && item.xboxVotes >= 20) html += '<span class="badge-tmdb">★ ' + fmt1(item.xboxRating) + "/5 Xbox</span>";
     html += '<span class="card-year">' + esc(item.year) + "</span></div>";
     html +=
-      '<div class="meta-tags">' + gpPill(item) +
+      '<div class="meta-tags">' + freshPill(item) + gpPill(item) + promoPill(item, true) +
       (item.hours ? '<span class="genre-pill">⏱️ ~' + item.hours + " h pour le finir</span>" : "") +
       (item.leaving ? '<span class="genre-pill warn-pill">⏳ Quitte bientôt le Game Pass</span>' : "") +
       (isNewGame(item) ? '<span class="genre-pill new-pill">🆕 Ajouté le ' + esc(fmtDateFr(item.addedAt)) + "</span>" : "") +
@@ -3760,17 +3866,27 @@
     const slug = gameSlug(item);
     html += '<div class="sheet-actions">';
     const { macSteam, mac, macWiki, android, ios } = item.platforms || {};
+    // Boutiques qui vendent la version Mac (relevées sur PCGamingWiki, Steam et GOG), prix du jour sur la moins chère.
+    const shops = item.stores || {};
+    const price = item.price || {};
     const stores = [
-      [macSteam, "Mac sur Steam"],
-      [mac, "Mac sur l’App Store"],
-      [macWiki, "Version Mac et boutiques sur PCGamingWiki"],
-      [android, GAME_SHELVES.android],
-      [ios, GAME_SHELVES.ios],
-      [item.macSource, "Compatibilité Mac chez l’éditeur"]
+      ["steam", macSteam || shops.steam, "Mac sur Steam"],
+      ["macApp", mac || shops.macApp, "Mac sur l’App Store"],
+      ["gog", shops.gog, "Mac sur GOG"],
+      ["epic", shops.epic, "Mac sur Epic Games Store"],
+      ["battlenet", shops.battlenet, "Mac sur Battle.net"],
+      ["itch", shops.itch, "Mac sur itch.io"],
+      ["", macWiki, "Fiche PCGamingWiki"],
+      ["", android, GAME_SHELVES.android],
+      ["", ios, GAME_SHELVES.ios],
+      ["", item.macSource, "Compatibilité Mac chez l’éditeur"]
     ];
-    for (const [url, label] of stores) {
-      if (url) html += '<a class="btn-action" href="' + esc(url) + '" target="_blank" rel="noopener">' +
-        esc(label) + ' ↗</a>';
+    for (const [store, url, label] of stores) {
+      if (!url) continue;
+      const deal = store && price.store === store
+        ? " · " + (onSale(item) ? "−" + price.pct + " % " : "") + fmtEuro(price.final) : "";
+      html += '<a class="btn-action" href="' + esc(url) + '" target="_blank" rel="noopener">' +
+        esc(label + deal) + ' ↗</a>';
     }
     if (!item.scoreSrc && !item.storeVotes && item.extraRating?.url) {
       html += '<a class="btn-action" href="' + esc(item.extraRating.url) + '" target="_blank" rel="noopener">Avis ' +
@@ -4063,6 +4179,7 @@
     state.providers.clear();
     state.gamePlatformFilter = "";
     state.xboxCloudOnly = false;
+    state.gameOrigin = "";
     state.gamePlayers = 0;
     state.bookKind = "all";
     state.bdAward = "all";
@@ -4238,6 +4355,10 @@
         break;
       case "toggle-xbox-cloud":
         state.xboxCloudOnly = !state.xboxCloudOnly;
+        renderAll();
+        break;
+      case "set-game-origin":
+        state.gameOrigin = state.gameOrigin === val ? "" : val;
         renderAll();
         break;
       case "set-game-tier":

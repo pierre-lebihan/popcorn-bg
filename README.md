@@ -64,6 +64,7 @@ L'application web [`docs/index.html`](docs/index.html) + [`docs/app.js`](docs/ap
 - Authentifie uniquement **Pierre** (`l.bihan.pierre@gmail.com`) et **Vilma** (`krstevska.vilma95@gmail.com`) via **Google OAuth** sur Supabase (`popcorn-bg`, ref `ykqwnuuuveeqgfuspkfz`), toute autre inscription étant bloquée en base (`trg_popcorn_auth_allowlist`).
 - Passe par l'Edge Function [`supabase/functions/popcorn/index.ts`](supabase/functions/popcorn/index.ts) pour lire les « vus » des deux membres du foyer et cocher/décocher **films, séries entières, saisons ou épisodes** sur le compte de la personne connectée.
 - Charge les catalogues **par rayon** (`CATALOGS` dans `app.js`) : vidéo (`data.json`), lecture (`books`, `bd`, `novels`), jeux (`games`, `platform-games`, `steam-mac`, `platform-catalog`). Seul le rayon affiché bloque l'écran, les autres arrivent en arrière-plan. Les requêtes revalident avec l'ETag de GitHub Pages (`cache: "no-cache"`) : une visite répétée reçoit des 304 au lieu de retélécharger ~2,5 Mo. L'app rouvre sur le dernier rayon consulté.
+- Marque « ✨ Nouveau » pendant 3 jours les fiches apparues depuis la dernière visite. Le navigateur retient le jour où il a vu chaque fiche (`popcorn_seen_v1` dans le `localStorage`) ; la première visite sert de référence.
 
 ```bash
 # Mettre à jour le catalogue statique (300 films + 300 séries + notes par saison & épisode)
@@ -104,6 +105,23 @@ HARDCOVER_TOKEN=... python scripts/export_bd.py  # régénère docs/bd.json
 
 ```bash
 GAMEPASS_MARKET=PL python scripts/export_games.py  # régénère docs/games.json
+```
+
+### Section 🎮 Jeux (Mac Apple Silicon, Android, iPhone)
+
+Le rayon Mac ne liste que des jeux **natifs Apple Silicon** :
+
+- [`scripts/export_steam_mac.py`](scripts/export_steam_mac.py) lit les fiches Steam des jeux Xbox Cloud, des 1 000 meilleures ventes Mac et des jeux les plus possédés selon SteamSpy. Un jeu est natif seulement si ses exigences Mac ne citent qu'un processeur Apple. Chaque fiche est revérifiée tous les 45 jours, à ~150 fiches par nuit (limite de Steam). Le fichier `docs/steam-mac-cache.json` garde les vérifications. [`data/steam-mac-seed.json`](data/steam-mac-seed.json) les complète : il a été rempli en une fois hors CI.
+- [`scripts/export_platform_games.py`](scripts/export_platform_games.py) part de la liste ARM de PCGamingWiki. Il écarte les recompilations de fans (studio « Original », copie du jeu exigée) qu'aucune boutique ne vend. Il y ajoute les jeux natifs trouvés sur Steam.
+  - Il relève aussi les boutiques Mac (Steam, GOG, Epic, Battle.net, App Store, itch.io), les prix et promotions Steam et GOG, et la note presse (Metacritic, sinon OpenCritic).
+  - Il classe chaque jeu en « PC & console » ou « portage mobile » : critiques presse, boutiques PC, puis date de première sortie (iPhone ou Windows).
+  - Il produit `docs/platform-catalog.json` (lu par l'app) et `docs/platform-sources.json` (sources réutilisées à l'export suivant).
+- Les notes sont ramenées sur l'échelle Steam, comme pour le Game Pass. Les avis Steam font foi dès 50 avis. Sinon, la presse et les boutiques (App Store, Google Play, GOG, itch.io, IGDB) sont recalées par régression sur les jeux qui ont aussi une note Steam sûre, puis tirées vers le premier quartile quand elles sont maigres.
+- [`data/mac-store-cache.json`](data/mac-store-cache.json) est un instantané des fiches PCGamingWiki, utilisé si le wiki refuse les requêtes de la CI. Pour le rafraîchir : `python scripts/export_platform_games.py --snapshot`.
+
+```bash
+python scripts/export_steam_mac.py --minutes 2.5       # vérifications Steam (docs/steam-mac*.json)
+python scripts/export_platform_games.py                 # docs/platform-catalog.json + platform-sources.json
 ```
 
 Le workflow GitHub Actions [`.github/workflows/pages.yml`](.github/workflows/pages.yml) déploie automatiquement `./docs` sur GitHub Pages et régénère `docs/data.json` chaque nuit (05h30 UTC) si les secrets `TMDB_API_KEY` et `TMDB_SESSION_ID` sont configurés sur le dépôt.

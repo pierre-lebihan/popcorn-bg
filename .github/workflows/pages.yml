@@ -97,7 +97,7 @@ jobs:
             echo "$CHANGED" | grep -qE '^(scripts/export_bd\.py|data/bd_referentiel\.json)$' && bd=true || true
             echo "$CHANGED" | grep -qE '^(scripts/export_novels\.py|data/novels_referentiel\.json)$' && novels=true || true
             echo "$CHANGED" | grep -qE '^scripts/export_games\.py$' && games=true || true
-            echo "$CHANGED" | grep -qE '^(scripts/export_(steam_mac|platform_games)\.py|docs/platform-games\.json|data/mac-store-cache\.json)$' && platforms=true || true
+            echo "$CHANGED" | grep -qE '^(scripts/export_(steam_mac|platform_games)\.py|docs/platform-games\.json|data/(mac-store-cache|steam-mac-seed)\.json)$' && platforms=true || true
 
             # Si un JSON n'existe pas encore en prod sur Pages, on le génère automatiquement
             curl -fsI "$PAGES_BASE/books.json" >/dev/null 2>&1 || books=true
@@ -243,7 +243,7 @@ jobs:
     needs: plan
     if: ${{ needs.plan.outputs.platforms == 'true' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -253,11 +253,11 @@ jobs:
       - name: Charger le catalogue Xbox pour rattacher les fiches Mac et leurs notes
         continue-on-error: true
         run: curl -fsSL --retry 2 --max-time 20 --remove-on-error "$PAGES_BASE/games.json" -o docs/games.json
-      - name: Compatibilité Apple Silicon sur Steam
+      - name: Compatibilité Apple Silicon sur Steam (meilleures ventes Mac, SteamSpy, Xbox Cloud)
         continue-on-error: true
-        timeout-minutes: 4
+        timeout-minutes: 6
         run: python -u scripts/export_steam_mac.py
-      - name: Catalogues Mac et mobiles
+      - name: Catalogues Mac (PCGamingWiki, Steam, GOG) et mobiles
         continue-on-error: true
         timeout-minutes: 7
         env:
@@ -267,8 +267,9 @@ jobs:
       - name: Préparer les fichiers générés
         run: |
           mkdir -p out
-          [ -s docs/steam-mac.json ] && cp docs/steam-mac.json out/ || true
-          [ -s docs/platform-catalog.json ] && cp docs/platform-catalog.json out/ || true
+          for f in steam-mac.json steam-mac-cache.json platform-catalog.json platform-sources.json; do
+            [ -s "docs/$f" ] && cp "docs/$f" out/ || true
+          done
       - uses: actions/upload-artifact@v4
         with:
           name: cat-platforms
@@ -300,7 +301,8 @@ jobs:
       - name: Assembler docs/ (nouveaux artefacts + secours GitHub Pages)
         run: |
           mkdir -p _artifacts
-          for f in data.json books.json bd.json novels.json games.json steam-mac.json platform-catalog.json; do
+          for f in data.json books.json bd.json novels.json games.json steam-mac.json steam-mac-cache.json \
+                   platform-catalog.json platform-sources.json; do
             if [ -s "_artifacts/$f" ]; then
               cp "_artifacts/$f" "docs/$f"
               echo "✅ Nouveau : $f ($(du -h "docs/$f" | cut -f1))"
