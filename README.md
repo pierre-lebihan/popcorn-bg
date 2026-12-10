@@ -63,6 +63,7 @@ L'application web [`docs/index.html`](docs/index.html) + [`docs/app.js`](docs/ap
 - Charge le catalogue public et les notes IMDb depuis [`docs/data.json`](docs/data.json) (aucune donnée personnelle ni clé privée dans le dépôt public).
 - Authentifie uniquement **Pierre** (`l.bihan.pierre@gmail.com`) et **Vilma** (`krstevska.vilma95@gmail.com`) via **Google OAuth** sur Supabase (`popcorn-bg`, ref `ykqwnuuuveeqgfuspkfz`), toute autre inscription étant bloquée en base (`trg_popcorn_auth_allowlist`).
 - Passe par l'Edge Function [`supabase/functions/popcorn/index.ts`](supabase/functions/popcorn/index.ts) pour lire les « vus » des deux membres du foyer et cocher/décocher **films, séries entières, saisons ou épisodes** sur le compte de la personne connectée.
+- Charge les catalogues **par rayon** (`CATALOGS` dans `app.js`) : vidéo (`data.json`), lecture (`books`, `bd`, `novels`), jeux (`games`, `platform-games`, `steam-mac`, `platform-catalog`). Seul le rayon affiché bloque l'écran, les autres arrivent en arrière-plan. Les requêtes revalident avec l'ETag de GitHub Pages (`cache: "no-cache"`) : une visite répétée reçoit des 304 au lieu de retélécharger ~2,5 Mo. L'app rouvre sur le dernier rayon consulté.
 
 ```bash
 # Mettre à jour le catalogue statique (300 films + 300 séries + notes par saison & épisode)

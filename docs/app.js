@@ -1186,76 +1186,129 @@
     return { done, total: list.length };
   }
 
-  /* ---------------- Init ---------------- */
+  /* ---------------- Catalogues (chargement progressif par rayon) ---------------- */
 
-  async function loadCatalog() {
-    const res = await fetch("./data.json?t=" + Date.now(), { cache: "no-store" });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const fresh = await res.json();
+  // Chaque rayon a ses fichiers : on attend seulement celui de l'onglet affiché, les autres arrivent
+  // en arrière-plan. `cache: "no-cache"` revalide avec l'ETag de GitHub Pages : une visite répétée reçoit
+  // des 304 au lieu de retélécharger ~2,5 Mo.
+  const CATALOGS = {
+    video: { label: "films et séries", status: "idle", promise: null, keys: [], load: loadVideoCatalog },
+    reading: { label: "lectures", status: "idle", promise: null, keys: [], load: loadReadingCatalog },
+    games: { label: "jeux", status: "idle", promise: null, keys: [], load: loadGamesCatalog }
+  };
+
+  function catalogOf(tab) {
+    return tab === "reading" ? "reading" : tab === "games" ? "games" : "video";
+  }
+
+  async function fetchJson(url) {
+    const res = await fetch(url, { cache: "no-cache" });
+    if (!res.ok) throw Object.assign(new Error("HTTP " + res.status + " sur " + url.replace("./", "")), { status: res.status });
+    return res.json();
+  }
+
+  // Catalogue pas encore généré (404) : rayon vide. Une coupure réseau, elle, remonte pour proposer de réessayer.
+  function fetchJsonOr404(url, empty) {
+    return fetchJson(url).catch((err) => {
+      if (err.status === 404) return empty;
+      throw err;
+    });
+  }
+
+  // Remplace les fiches d'un rayon dans l'index global (les fiches retirées du catalogue disparaissent).
+  function indexCatalog(name, items) {
+    const c = CATALOGS[name];
+    c.keys.forEach((k) => ITEM_MAP.delete(k));
+    items.forEach(prepareItem);
+    c.keys = items.map((it) => it._key);
+  }
+
+  function ensureCatalog(name, force) {
+    const c = CATALOGS[name];
+    if (c.promise && (!force || c.status === "loading")) return c.promise;
+    if (c.status !== "ready") c.status = "loading";
+    const run = c.load().then(
+      (changed) => {
+        c.status = "ready";
+        c.error = null;
+        return changed;
+      },
+      (err) => {
+        // Un rechargement raté garde les données déjà affichées.
+        if (c.status !== "ready") c.status = "error";
+        c.error = err;
+        c.promise = c.status === "ready" ? Promise.resolve(false) : null;
+        throw err;
+      }
+    );
+    c.promise = run;
+    return run;
+  }
+
+  // Charge un rayon puis rafraîchit l'écran s'il est affiché (sinon seulement les compteurs des onglets).
+  function loadCatalogInBackground(name) {
+    return ensureCatalog(name)
+      .catch(() => {})
+      .then(() => {
+        if (catalogOf(state.tab) === name) {
+          renderAll();
+          if (state.modalKey) renderModalContent();
+        } else {
+          updateBadges();
+        }
+      });
+  }
+
+  async function loadVideoCatalog() {
+    const fresh = await fetchJson("./data.json");
     const prevGen = DATA.generatedAt;
     DATA = fresh;
-    ITEM_MAP.clear();
     progCache.clear();
-    (DATA.movies || []).forEach(prepareItem);
-    (DATA.series || []).forEach(prepareItem);
-    await loadBooks();
+    indexCatalog("video", [...(DATA.movies || []), ...(DATA.series || [])]);
+    assignRanks(DATA.movies, byImdb, "films");
+    assignRanks(DATA.series, byImdb, "séries");
+    if (!(DATA.series || []).some((s) => s.id === state.epSeriesId && s.episodes && s.episodes.length)) {
+      const withEps = (DATA.series || []).filter((s) => s.episodes && s.episodes.length > 0);
+      const preferredIds = [60625, 42009, 105248, 2316, 86831];
+      const def = preferredIds.map((id) => withEps.find((s) => s.id === id)).find(Boolean) || withEps[0];
+      state.epSeriesId = def ? def.id : null;
+    }
     const dateTxt = formatGenDate(DATA.generatedAt);
     elHeaderSub.textContent =
       "Netflix · Prime · Apple TV (" + (DATA.region || "BG") + ")" + (dateTxt ? " · màj " + dateTxt : "");
-    return prevGen !== DATA.generatedAt;
+    return Boolean(prevGen) && prevGen !== DATA.generatedAt;
   }
 
-  async function loadBooks() {
-    try {
-      const res = await fetch("./books.json?t=" + Date.now(), { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      BOOKS = await res.json();
-    } catch (_) {
-      BOOKS = { manga: [], generatedAt: "" }; // pas encore généré : l'onglet Lecture sera vide
-    }
-    (BOOKS.manga || []).forEach(prepareItem);
-    try {
-      const res = await fetch("./bd.json?t=" + Date.now(), { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      BD = await res.json();
-    } catch (_) {
-      BD = { bd: [], sources: {}, generatedAt: "", referentialUpdatedAt: "" };
-    }
-    (BD.bd || []).forEach(prepareItem);
-    try {
-      const res = await fetch("./novels.json?t=" + Date.now(), { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      NOVELS = await res.json();
-    } catch (_) {
-      NOVELS = { novels: [], categories: {}, generatedAt: "", referentialUpdatedAt: "" };
-    }
-    (NOVELS.novels || []).forEach(prepareItem);
-    try {
-      const res = await fetch("./games.json?t=" + Date.now(), { cache: "no-store" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      GAMES = await res.json();
-    } catch (_) {
-      GAMES = { games: [], generatedAt: "", market: "PL" }; // pas encore généré : l'onglet Jeux sera vide
-    }
-    try {
-      const res = await fetch("./platform-games.json", { cache: "no-cache" });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      curatedPlatformGames = await res.json();
-    } catch (_) {
-      // Une actualisation interrompue conserve la dernière sélection chargée.
-    }
-    try {
-      const res = await fetch("./steam-mac.json", { cache: "no-cache" });
-      if (res.ok) steamMacGames = (await res.json()).confirmed || {};
-    } catch (_) {
-      // Conserve les confirmations Steam déjà chargées.
-    }
-    try {
-      const res = await fetch("./platform-catalog.json", { cache: "no-cache" });
-      if (res.ok) importedPlatformGames = (await res.json()).games || [];
-    } catch (_) {
-      // Conserve le catalogue déjà chargé.
-    }
+  async function loadReadingCatalog() {
+    const [books, bd, novels] = await Promise.all([
+      fetchJsonOr404("./books.json", { manga: [], generatedAt: "" }),
+      fetchJsonOr404("./bd.json", { bd: [], sources: {}, generatedAt: "", referentialUpdatedAt: "" }),
+      fetchJsonOr404("./novels.json", { novels: [], categories: {}, generatedAt: "", referentialUpdatedAt: "" })
+    ]);
+    const prevGen = [BOOKS.generatedAt, BD.generatedAt, NOVELS.generatedAt].join("|");
+    BOOKS = books;
+    BD = bd; // avant l'indexation : la recherche utilise les noms de sources BD
+    NOVELS = novels;
+    indexCatalog("reading", [...(BOOKS.manga || []), ...(BD.bd || []), ...(NOVELS.novels || [])]);
+    computeReadingRanks();
+    return prevGen !== "||" && prevGen !== [BOOKS.generatedAt, BD.generatedAt, NOVELS.generatedAt].join("|");
+  }
+
+  async function loadGamesCatalog() {
+    // Les fichiers d'enrichissement (Mac, mobiles) sont facultatifs : en cas d'échec on garde la dernière version.
+    const keep = (prev) => () => prev;
+    const [games, curated, steamMac, imported] = await Promise.all([
+      fetchJsonOr404("./games.json", { games: [], generatedAt: "", market: "PL" }),
+      fetchJson("./platform-games.json").catch(keep(curatedPlatformGames)),
+      fetchJson("./steam-mac.json").then((j) => j.confirmed || {}, keep(steamMacGames)),
+      fetchJson("./platform-catalog.json").then((j) => j.games || [], keep(importedPlatformGames))
+    ]);
+    const prevGen = GAMES.generatedAt;
+    GAMES = games;
+    curatedPlatformGames = curated;
+    steamMacGames = steamMac;
+    importedPlatformGames = imported;
+
     const cloudById = new Map((GAMES.games || []).map((game) => [game.id, game]));
     const platformById = new Map();
     for (const game of [...curatedPlatformGames, ...importedPlatformGames]) {
@@ -1309,10 +1362,10 @@
         game.score = (100 * r.value / r.max) * r.votes / (r.votes + 100);
         game.votes = r.votes;
       }
-      prepareItem(game);
     }
-    (GAMES.games || []).forEach(prepareItem);
-    computeGlobalRanks();
+    indexCatalog("games", [...platformGames, ...(GAMES.games || [])]);
+    computeGameRanks();
+    return Boolean(prevGen) && prevGen !== GAMES.generatedAt;
   }
 
   // Classement permanent tout confondu dans chaque catégorie / rayon (indépendant des filtres actifs)
@@ -1326,12 +1379,15 @@
     });
   }
 
-  function computeGlobalRanks() {
-    const byImdb = (a, b) => (b.imdb || 0) - (a.imdb || 0) || (b.votes || 0) - (a.votes || 0);
-    const byScore = (a, b) => (b.score || 0) - (a.score || 0) || (b.hcRating || 0) - (a.hcRating || 0) || (b.votes || 0) - (a.votes || 0);
+  function byImdb(a, b) {
+    return (b.imdb || 0) - (a.imdb || 0) || (b.votes || 0) - (a.votes || 0);
+  }
 
-    assignRanks(DATA.movies, byImdb, "films");
-    assignRanks(DATA.series, byImdb, "séries");
+  function byScore(a, b) {
+    return (b.score || 0) - (a.score || 0) || (b.hcRating || 0) - (a.hcRating || 0) || (b.votes || 0) - (a.votes || 0);
+  }
+
+  function computeReadingRanks() {
     assignRanks(BOOKS.manga, byScore, "mangas & webtoons");
     assignRanks(BD.bd, byScore, "BD & comics");
     assignRanks(NOVELS.novels, byScore, "romans & essais");
@@ -1349,8 +1405,10 @@
         it._catTotal = grp.length;
       });
     });
+  }
 
-    // Jeux : classement par plateforme / rayon (cloud, mac, android, ios)
+  // Jeux : classement par plateforme / rayon (cloud, mac, android, ios)
+  function computeGameRanks() {
     const gameBuckets = [
       ["cloud", GAMES.games || [], "Xbox Cloud"],
       ["mac", platformGames.filter(hasNativeMac), "Mac"],
@@ -1419,12 +1477,19 @@
     reloading = true;
     document.body.classList.add("is-reloading");
     try {
-      const changed = await loadCatalog();
+      // Rayon affiché d'abord (son échec est signalé), puis ceux déjà demandés.
+      const current = catalogOf(state.tab);
+      const others = Object.keys(CATALOGS).filter((n) => n !== current && CATALOGS[n].status !== "idle");
+      const results = await Promise.all([
+        ensureCatalog(current, true),
+        ...others.map((n) => ensureCatalog(n, true).catch(() => false))
+      ]);
       if (HH.session) await refreshState(true);
       renderAll();
       if (state.modalKey) renderModalContent();
-      toast(changed ? "✅ Catalogue mis à jour" : "✅ À jour" + (HH.session ? " (vus resynchronisés)" : ""));
+      toast(results.some(Boolean) ? "✅ Catalogue mis à jour" : "✅ À jour" + (HH.session ? " (vus resynchronisés)" : ""));
     } catch (err) {
+      renderAll();
       toast("⚠️ Rechargement impossible : " + err.message, true);
     } finally {
       reloading = false;
@@ -1563,26 +1628,36 @@
     });
   }
 
-  async function init() {
+  // Dernier rayon consulté : l'app (souvent installée sur l'écran d'accueil) rouvre là où on l'a laissée.
+  const NAV_KEY = "popcorn_nav_v1";
+  const NAV_TABS = ["movies", "series", "catchup", "episodes", "reading", "games"];
+  const READING_SHELVES = ["manga", "bd", "novels"];
+
+  function restoreNav() {
     try {
-      await loadCatalog();
-
-      const preferredIds = [60625, 42009, 105248, 2316, 86831];
-      let defSeries = null;
-      for (const pid of preferredIds) {
-        defSeries = DATA.series.find((s) => s.id === pid && s.episodes && s.episodes.length > 0);
-        if (defSeries) break;
-      }
-      if (!defSeries) defSeries = DATA.series.find((s) => s.episodes && s.episodes.length > 0);
-      if (defSeries) state.epSeriesId = defSeries.id;
-    } catch (err) {
-      elMainContent.innerHTML =
-        '<div class="empty-state"><div class="emoji">⚠️</div><div>Impossible de charger <code>data.json</code> (' +
-        esc(err.message) +
-        ").<br/>Lance un petit serveur HTTP local (ex. <code>python3 -m http.server -d docs 8080</code>).</div></div>";
-      return;
+      const nav = JSON.parse(localStorage.getItem(NAV_KEY) || "null");
+      if (!nav) return;
+      if (NAV_TABS.includes(nav.tab)) state.tab = nav.tab;
+      if (READING_SHELVES.includes(nav.shelf)) state.shelf = nav.shelf;
+      if (GAME_SHELVES[nav.gameShelf]) state.gameShelf = nav.gameShelf;
+    } catch (_) {
+      /* ignore */
     }
+  }
 
+  function saveNav() {
+    try {
+      localStorage.setItem(NAV_KEY, JSON.stringify({ tab: state.tab, shelf: state.shelf, gameShelf: state.gameShelf }));
+    } catch (_) {
+      /* quota / mode privé */
+    }
+  }
+
+  async function init() {
+    restoreNav();
+    // Le rayon affiché d'abord (squelette en attendant), les autres ensuite en arrière-plan.
+    const first = catalogOf(state.tab);
+    const firstLoad = loadCatalogInBackground(first);
     renderAll();
 
     if (sb) {
@@ -1626,6 +1701,12 @@
       });
     }
     renderAccountButton();
+
+    // Puis les autres rayons : compteurs des onglets à jour et navigation instantanée.
+    await firstLoad;
+    Object.keys(CATALOGS)
+      .filter((name) => name !== first)
+      .forEach((name) => loadCatalogInBackground(name));
   }
 
   /* ---------------- Filtres ---------------- */
@@ -1906,13 +1987,19 @@
   function updateBadges() {
     const st = loggedIn() ? "todoBoth" : "all";
     const stRead = loggedIn() ? "todoMe" : "all";
-    document.getElementById("badgeMovies").textContent = DATA.movies.filter((x) => matchStatus(x, st)).length;
-    document.getElementById("badgeSeries").textContent = DATA.series.filter((x) => matchStatus(x, st)).length;
-    document.getElementById("badgeReading").textContent =
-      [...(BOOKS.manga || []), ...(BD.bd || []), ...(NOVELS.novels || [])].filter((x) => matchStatus(x, stRead)).length || "–";
-    document.getElementById("badgeGames").textContent =
-      gameSource().filter((x) => (state.gameShelf !== "cloud" || isGamePass(x)) && matchStatus(x, stRead)).length || "–";
-    document.getElementById("badgeCatchup").textContent = loggedIn() ? catchupList(me()).length : "–";
+    const badge = (id, name, count) => {
+      const status = CATALOGS[name].status;
+      document.getElementById(id).textContent = status === "ready" ? count() : status === "error" ? "!" : "…";
+    };
+    badge("badgeMovies", "video", () => DATA.movies.filter((x) => matchStatus(x, st)).length);
+    badge("badgeSeries", "video", () => DATA.series.filter((x) => matchStatus(x, st)).length);
+    badge("badgeReading", "reading", () =>
+      [...(BOOKS.manga || []), ...(BD.bd || []), ...(NOVELS.novels || [])].filter((x) => matchStatus(x, stRead)).length || "–"
+    );
+    badge("badgeGames", "games", () =>
+      gameSource().filter((x) => (state.gameShelf !== "cloud" || isGamePass(x)) && matchStatus(x, stRead)).length || "–"
+    );
+    badge("badgeCatchup", "video", () => (loggedIn() ? catchupList(me()).length : "–"));
     const section = state.tab === "catchup" || state.tab === "episodes" ? "series" : state.tab;
     elSeriesTabs.hidden = section !== "series";
     for (const [nav, activeTab] of [[elMainTabs, section], [elSeriesTabs, state.tab]]) {
@@ -2537,6 +2624,7 @@
   }
 
   function renderMoviesOrSeries() {
+    if (renderCatalogPending()) return;
     const list = getFilteredList(state.tab);
     const isSearching = state.q.trim().length > 0;
     const limit = state.showAllLimit || isSearching ? list.length : 50;
@@ -2728,6 +2816,7 @@
   }
 
   function renderCatchupTab() {
+    if (renderCatalogPending()) return;
     if (!loggedIn()) {
       elMainContent.innerHTML =
         loginHint() +
@@ -2825,6 +2914,7 @@
   }
 
   function renderEpisodesTab() {
+    if (renderCatalogPending()) return;
     const seriesWithEps = (DATA.series || []).filter((s) => s.episodes && s.episodes.length > 0);
     if (!seriesWithEps.length) {
       elMainContent.innerHTML = '<div class="empty-state">Aucune donnée d\'épisode disponible.</div>';
@@ -2969,6 +3059,38 @@
         renderEpisodesTab();
       });
     }
+  }
+
+  // Rayon pas encore chargé : squelette de fiches (ou erreur + « Réessayer ») à la place de la liste.
+  function renderCatalogPending() {
+    const name = catalogOf(state.tab);
+    const c = CATALOGS[name];
+    if (c.status === "ready") return false;
+    if (c.status === "idle") loadCatalogInBackground(name);
+    if (c.status === "error") {
+      elMainContent.innerHTML =
+        '<div class="empty-state"><div class="emoji">⚠️</div><div>Impossible de charger les ' +
+        esc(c.label) +
+        (c.error && c.error.status ? " (" + esc(c.error.message) + ")" : " : connexion interrompue") +
+        '.</div><button type="button" class="btn-load-more" data-action="retry-catalog" data-val="' +
+        name +
+        '" style="margin-top:12px">Réessayer</button></div>';
+      return true;
+    }
+    if (elMainContent.querySelector('[data-pending="' + name + '"]')) return true;
+    const card =
+      '<div class="media-card skeleton-card"><div class="poster-wrap"></div><div class="card-body">' +
+      '<div class="skeleton-line" style="width:72%"></div><div class="skeleton-line" style="width:38%"></div>' +
+      '<div class="skeleton-line" style="width:88%"></div><div class="skeleton-line" style="width:64%"></div></div></div>';
+    elMainContent.innerHTML =
+      '<div class="results-meta" data-pending="' +
+      name +
+      '"><span>Chargement des ' +
+      esc(c.label) +
+      '…</span></div><div class="cards-grid" aria-busy="true" aria-hidden="true">' +
+      card.repeat(6) +
+      "</div>";
+    return true;
   }
 
   function renderAll() {
@@ -3976,6 +4098,7 @@
       state.status = defaultStatus(tab);
     }
     state.tab = tab;
+    saveNav();
     state.advOpen = false;
     if (tab === "movies" && (state.preset === "miniseries" || state.preset === "episodic")) state.preset = "none";
     window.scrollTo({ top: 0, behavior: "instant" });
@@ -4075,6 +4198,7 @@
       case "set-shelf":
         if (state.shelf === val) break;
         state.shelf = val;
+        saveNav();
         state.bookKind = "all";
         state.bdAward = "all";
         state.genre = "all";
@@ -4092,6 +4216,7 @@
       case "set-game-shelf":
         if (state.gameShelf === val) break;
         state.gameShelf = val;
+        saveNav();
         state.genre = "all";
         state.preset = "none";
         state.sort = "imdb";
@@ -4223,6 +4348,12 @@
         break;
       case "reset-filters":
         resetFilters();
+        break;
+      case "retry-catalog":
+        if (CATALOGS[val]) {
+          loadCatalogInBackground(val);
+          renderAll();
+        }
         break;
       case "go-catchup":
         navigateTo("catchup");

@@ -1137,6 +1137,39 @@
       margin-bottom: 8px;
     }
 
+    .skeleton-card {
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .skeleton-card .card-body {
+      flex: 1;
+      padding-top: 4px;
+    }
+
+    .skeleton-card .poster-wrap,
+    .skeleton-line {
+      background: linear-gradient(90deg, var(--bg-chip) 0%, var(--bg-card-hover) 50%, var(--bg-chip) 100%);
+      background-size: 200% 100%;
+      animation: shimmer 1.3s ease-in-out infinite;
+    }
+
+    .skeleton-line {
+      height: 11px;
+      border-radius: 6px;
+      margin: 4px 0 12px;
+    }
+
+    @keyframes shimmer {
+      from { background-position: 100% 0; }
+      to { background-position: -100% 0; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .skeleton-card .poster-wrap,
+      .skeleton-line { animation: none; }
+    }
+
     /* Modal / Bottom Sheet */
     .modal-backdrop {
       position: fixed;
@@ -1765,7 +1798,7 @@
   <main class="main-wrap" id="mainContent">
     <div class="empty-state">
       <div class="emoji">⏳</div>
-      <div>Chargement des films et séries…</div>
+      <div>Chargement du catalogue…</div>
     </div>
   </main>
 
