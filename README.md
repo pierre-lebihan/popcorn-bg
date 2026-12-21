@@ -60,6 +60,7 @@ python scripts/tmdb_top50.py --region FR --providers 8,119,350
 ## Application Web Mobile (GitHub Pages + Supabase + TMDB)
 
 L'application web [`docs/index.html`](docs/index.html) + [`docs/app.js`](docs/app.js) :
+- Le sélecteur Netflix mémorise le pays sur cet appareil (Bulgarie par défaut ou France). Prime Video et Apple TV restent en Bulgarie. Les vus, saisons et épisodes sont communs aux deux vues.
 - Charge le catalogue public et les notes IMDb depuis [`docs/data.json`](docs/data.json) (aucune donnée personnelle ni clé privée dans le dépôt public).
 - Authentifie uniquement **Pierre** (`l.bihan.pierre@gmail.com`) et **Vilma** (`krstevska.vilma95@gmail.com`) via **Google OAuth** sur Supabase (`popcorn-bg`, ref `ykqwnuuuveeqgfuspkfz`), toute autre inscription étant bloquée en base (`trg_popcorn_auth_allowlist`).
 - Passe par l'Edge Function [`supabase/functions/popcorn/index.ts`](supabase/functions/popcorn/index.ts) pour lire les « vus » des deux membres du foyer et cocher/décocher **films, séries entières, saisons ou épisodes** sur le compte de la personne connectée.
@@ -67,12 +68,16 @@ L'application web [`docs/index.html`](docs/index.html) + [`docs/app.js`](docs/ap
 - Marque « ✨ Nouveau » pendant 3 jours les fiches apparues depuis la dernière visite. Le navigateur retient le jour où il a vu chaque fiche (`popcorn_seen_v1` dans le `localStorage`) ; la première visite sert de référence.
 
 ```bash
-# Mettre à jour le catalogue statique (300 films + 300 séries + notes par saison & épisode)
+# Mettre à jour le catalogue statique (jusqu’à 500 films et 500 séries par vue)
 python scripts/export_web.py
 
 # Tester en local (puis ouvrir http://localhost:8080)
 python -m http.server -d docs 8080
 ```
+
+L’export web interroge TMDB pour Netflix, Prime Video et Apple TV en Bulgarie et pour Netflix seul en France. Les variables de région et de fournisseurs restent utilisables pour la CLI `tmdb_top50.py`. L’export vérifie les offres par abonnement et applique le seuil de votes puis la limite IMDb séparément pour chaque vue. Les listes `movies` et `series` restent lisibles par les anciens clients en Bulgarie. La vue France regroupe les fiches portant un `rankFR`, y compris les ajouts de `netflixFR.extraMovies` et `netflixFR.extraSeries`. Seul `netflixFrUrl` indique la disponibilité sur Netflix France. En cas d’échec de collecte, Pages réutilise le dernier export valide ou bloque la publication.
+
+Tests vidéo hors réseau avec `python -m unittest discover -s tests` (Python 3.11+).
 
 ### Section 📚 Lecture (mangas & webtoons)
 

@@ -38,7 +38,15 @@
     : null;
   const FN_URL = AUTH_ENABLED ? CFG.supabaseUrl.replace(/\/$/, "") + "/functions/v1/popcorn" : null;
 
-  let DATA = { movies: [], series: [], providers: [], region: "BG", generatedAt: "" };
+  let DATA = { movies: [], series: [], providers: [], region: "BG", netflixCountry: "BG", generatedAt: "" };
+  const NETFLIX_KEY = "popcorn_netflix_country";
+  let videoViews = {};
+  let preferredCountry = "BG";
+  try {
+    if (localStorage.getItem(NETFLIX_KEY) === "FR") preferredCountry = "FR";
+  } catch (_) {
+    // Stockage désactivé, le choix reste valable pour cette visite.
+  }
   let BOOKS = { manga: [], generatedAt: "" };
   let BD = { bd: [], sources: {}, generatedAt: "", referentialUpdatedAt: "" };
   let NOVELS = { novels: [], categories: {}, generatedAt: "", referentialUpdatedAt: "" };
@@ -54,7 +62,7 @@
     loading: false,
     loadedAt: 0,
     pending: 0,
-    recent: [] // écritures récentes {key, p, at}
+    recent: [] // écritures récentes {item, p, at}
   };
   let writeQueue = Promise.resolve();
   const progCache = new Map();
@@ -346,6 +354,7 @@
   }
 
   const $ = (id) => document.getElementById(id);
+  const elNetflixCountry = $("netflixCountry");
   const elHeaderSub = $("headerSub");
   const elMainTabs = $("mainTabs");
   const elSeriesTabs = $("seriesTabs");
@@ -390,6 +399,10 @@
 
   const pad2 = (n) => (n < 10 ? "0" + n : String(n));
   const fmt1 = (x) => (typeof x === "number" ? x.toFixed(1) : "–");
+
+  function providerLabel(name) {
+    return name + " " + (name === "Netflix" ? DATA.netflixCountry : "BG");
+  }
 
   function provClass(p) {
     const lp = p.toLowerCase();
@@ -634,7 +647,7 @@
     }
 
     applyLocal(u, item, { ...p, id: item.id });
-    HH.recent.push({ key: item._key, p: { ...p, id: item.id }, at: Date.now() });
+    HH.recent.push({ item, p: { ...p, id: item.id }, at: Date.now() });
     progCache.clear();
     saveCache();
     renderAll();
@@ -659,7 +672,7 @@
       })
       .catch((err) => {
         HH.pending--;
-        HH.recent = HH.recent.filter((r) => r.key !== item._key);
+        HH.recent = HH.recent.filter((r) => r.item._key !== item._key);
         toast("⚠️ Échec de l'enregistrement TMDB : " + err.message, true);
         if (HH.pending === 0) refreshState(true);
       });
@@ -674,8 +687,8 @@
     const u = me();
     if (!u) return;
     HH.recent.forEach((r) => {
-      const it = ITEM_MAP.get(r.key);
-      if (it) applyLocal(u, it, r.p);
+      // La fiche peut être exclusive au pays quitté pendant la synchronisation.
+      applyLocal(u, r.item, r.p);
     });
   }
 
@@ -1344,10 +1357,46 @@
       });
   }
 
+  // Les fiches communes conservent leurs offres BG. Seule l'offre Netflix est substituée.
+  function frenchView(base, extra) {
+    if (!Array.isArray(extra)) return null;
+    const items = [...base, ...extra]
+      .filter((item) => item.rankFR)
+      .sort((a, b) => a.rankFR - b.rankFR)
+      .map((item) => {
+        const providers = item.providers.filter((p) => p !== "Netflix");
+        const watchUrl = providers.length ? item.watchUrl : null;
+        if (item.netflixFrUrl) providers.unshift("Netflix");
+        return { ...item, providers, watchUrl, rankAll: item.rankFR };
+      });
+    if (!items.some((item) => item.netflixFrUrl)) return null;
+    if (items.some((item, i) => item.rankFR !== i + 1 || !item.providers.length)) return null;
+    return items;
+  }
+
   async function loadVideoCatalog() {
     const fresh = await fetchJson("./data.json");
     const prevGen = DATA.generatedAt;
-    DATA = fresh;
+    if (fresh.region !== "BG" || !fresh.movies?.length || !fresh.series?.length) {
+      throw new Error("Catalogue vidéo incomplet");
+    }
+    const movies = frenchView(fresh.movies, fresh.netflixFR?.extraMovies);
+    const series = frenchView(fresh.series, fresh.netflixFR?.extraSeries);
+    const fr = movies && series ? { ...fresh, movies, series, netflixCountry: "FR" } : null;
+    if (!fr && videoViews.FR) throw new Error("Catalogue Netflix France indisponible");
+    videoViews = { BG: { ...fresh, netflixCountry: "BG" }, FR: fr };
+    applyVideoView();
+    return Boolean(prevGen) && prevGen !== DATA.generatedAt;
+  }
+
+  function applyVideoView() {
+    DATA = videoViews[preferredCountry] || videoViews.BG;
+    elNetflixCountry?.querySelectorAll("button").forEach((button) => {
+      button.disabled = !videoViews[button.dataset.country];
+      button.setAttribute("aria-pressed", String(button.dataset.country === DATA.netflixCountry));
+      if (button.disabled) button.textContent = "🇫🇷 France indisponible";
+      else if (button.dataset.country === "FR") button.textContent = "🇫🇷 France";
+    });
     progCache.clear();
     indexCatalog("video", [...(DATA.movies || []), ...(DATA.series || [])]);
     assignRanks(DATA.movies, byImdb, "films");
@@ -1357,11 +1406,11 @@
       const preferredIds = [60625, 42009, 105248, 2316, 86831];
       const def = preferredIds.map((id) => withEps.find((s) => s.id === id)).find(Boolean) || withEps[0];
       state.epSeriesId = def ? def.id : null;
+      state.epQuery = "";
     }
     const dateTxt = formatGenDate(DATA.generatedAt);
     elHeaderSub.textContent =
-      "Netflix · Prime · Apple TV (" + (DATA.region || "BG") + ")" + (dateTxt ? " · màj " + dateTxt : "");
-    return Boolean(prevGen) && prevGen !== DATA.generatedAt;
+      "Prime · Apple TV 🇧🇬" + (dateTxt ? " · màj " + dateTxt : "");
   }
 
   async function loadReadingCatalog() {
@@ -2095,6 +2144,7 @@
       gameSource().filter((x) => (state.gameShelf !== "cloud" || isGamePass(x)) && matchStatus(x, stRead)).length || "–"
     );
     badge("badgeCatchup", "video", () => (loggedIn() ? catchupList(me()).length : "–"));
+    if (elNetflixCountry) elNetflixCountry.hidden = catalogOf(state.tab) !== "video" || !videoViews.BG;
     const section = state.tab === "catchup" || state.tab === "episodes" ? "series" : state.tab;
     elSeriesTabs.hidden = section !== "series";
     for (const [nav, activeTab] of [[elMainTabs, section], [elSeriesTabs, state.tab]]) {
@@ -2225,7 +2275,7 @@
         row1 += chip(
           "prov-toggle",
           pName,
-          '<span class="dot ' + dotCls + '"></span>' + esc(pName),
+          '<span class="dot ' + dotCls + '"></span>' + esc(providerLabel(pName)),
           state.providers.has(pName),
           cls
         );
@@ -2321,7 +2371,7 @@
         advHtml += chip(
           "prov-toggle",
           pName,
-          '<span class="dot ' + dotCls + '"></span>' + esc(pName),
+          '<span class="dot ' + dotCls + '"></span>' + esc(providerLabel(pName)),
           state.providers.has(pName),
           cls
         );
@@ -2644,7 +2694,7 @@
     const hasDiff = showUnw && Math.abs(displayImdb - (item.imdb || 0)) > 0.05;
 
     const provPills = (item.providers || [])
-      .map((p) => '<span class="prov-pill ' + provClass(p) + '">' + esc(p) + "</span>")
+      .map((p) => '<span class="prov-pill ' + provClass(p) + '">' + esc(providerLabel(p)) + "</span>")
       .join("");
     let genrePills = (item.genres || [])
       .slice(0, 2)
@@ -2987,7 +3037,7 @@
           "</div></div>";
       }
       const provPills = (s.providers || [])
-        .map((pp) => '<span class="prov-pill ' + provClass(pp) + '">' + esc(pp) + "</span>")
+        .map((pp) => '<span class="prov-pill ' + provClass(pp) + '">' + esc(providerLabel(pp)) + "</span>")
         .join("");
       html +=
         '<section class="catchup-card"><div class="catchup-top" data-action="open-modal" data-key="' +
@@ -4046,7 +4096,7 @@
       ? '<img src="' + IMG_LG + esc(item.poster) + '" alt="' + esc(item.title) + '" />'
       : '<div class="poster-fallback">' + (item.type === "movie" ? "🎬" : "📺") + "</div>";
     const provPills = (item.providers || [])
-      .map((pp) => '<span class="prov-pill ' + provClass(pp) + '">' + esc(pp) + "</span>")
+      .map((pp) => '<span class="prov-pill ' + provClass(pp) + '">' + esc(providerLabel(pp)) + "</span>")
       .join("");
     const genrePills = (item.genres || []).map((g) => '<span class="genre-pill">' + esc(g) + "</span>").join("");
 
@@ -4084,9 +4134,11 @@
     html += whoRow(item);
     html += "</div></div>";
 
-    const provLabel = (item.providers || []).join(" / ") || "Streaming";
+    const netflixFR = DATA.netflixCountry === "FR" && item.netflixFrUrl;
+    const bgProviders = item.providers.filter((p) => !netflixFR || p !== "Netflix");
     html += '<div class="sheet-actions">';
-    if (item.watchUrl) html += '<a class="btn-action primary" href="' + esc(item.watchUrl) + '" target="_blank" rel="noopener">▶️ ' + esc(provLabel) + "</a>";
+    if (netflixFR) html += '<a class="btn-action primary" href="' + esc(netflixFR) + '" target="_blank" rel="noopener">▶️ Netflix FR</a>';
+    if (item.watchUrl) html += '<a class="btn-action primary" href="' + esc(item.watchUrl) + '" target="_blank" rel="noopener">▶️ ' + esc(bgProviders.join(" / ") + " BG") + "</a>";
     if (item.imdbUrl) html += '<a class="btn-action imdb" href="' + esc(item.imdbUrl) + '" target="_blank" rel="noopener">⭐ IMDb</a>';
     if (item.tmdbUrl) html += '<a class="btn-action" href="' + esc(item.tmdbUrl) + '" target="_blank" rel="noopener">🎬 TMDB</a>';
     html += "</div>";
@@ -4230,6 +4282,23 @@
       btn.scrollIntoView({ block: "nearest", inline: "nearest", behavior: "smooth" });
     });
   }
+
+  elNetflixCountry?.addEventListener("click", (event) => {
+    const country = event.target.closest("button")?.dataset.country;
+    if (!videoViews[country] || country === DATA.netflixCountry) return;
+    preferredCountry = country;
+    try {
+      localStorage.setItem(NETFLIX_KEY, country);
+    } catch (_) {
+      // La sélection fonctionne aussi sans stockage local.
+    }
+    applyVideoView();
+    if (state.genre !== "all" && !tabSource(state.tab).some((item) => item.genres.includes(state.genre))) {
+      state.genre = "all";
+    }
+    renderAll();
+    window.scrollTo(0, 0);
+  });
 
   elSearchInput.addEventListener("input", () => {
     const query = elSearchInput.value;

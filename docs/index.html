@@ -200,6 +200,47 @@
       transition: background 0.15s ease, color 0.15s ease;
     }
 
+    .netflix-country:not([hidden]) {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      margin-top: 7px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .netflix-country > span {
+      margin-right: 5px;
+      color: #ff626b;
+    }
+
+    .netflix-country button {
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      min-height: 44px;
+      flex: 1 1 0;
+      max-width: 145px;
+      cursor: pointer;
+      color: var(--text-dim);
+    }
+
+    .netflix-country button[aria-pressed="true"] {
+      background: var(--netflix-bg);
+      border-color: var(--netflix);
+      color: var(--text);
+    }
+
+    .netflix-country button:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+
+    .netflix-country button:disabled {
+      cursor: default;
+    }
+
     .series-tabs {
       margin-top: 7px;
       background: transparent;
@@ -1770,6 +1811,12 @@
         <button type="button" class="tab-btn" data-tab="episodes">🎯 Épisodes</button>
       </nav>
 
+      <div class="netflix-country" id="netflixCountry" role="group" aria-label="Pays du catalogue Netflix" hidden>
+        <span>Netflix</span>
+        <button type="button" data-country="BG" aria-pressed="true">🇧🇬 Bulgarie</button>
+        <button type="button" data-country="FR" aria-pressed="false">🇫🇷 France</button>
+      </div>
+
       <div class="toolbar" id="mainToolbar">
         <div class="search-row">
           <div class="search-box">
@@ -1811,6 +1858,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous"></script>
   <script src="./config.js"></script>
-  <script src="./app.js"></script>
+  <script src="./app.js?v=netflix-1"></script>
 </body>
 </html>

@@ -35,8 +35,6 @@ from tmdb_top50 import (  # noqa: E402
     load_imdb_ratings,
     load_tmdb_cache,
     request_get,
-    resolve_provider_ids,
-    resolve_watch_region,
 )
 import time  # noqa: E402
 
@@ -122,7 +120,8 @@ def enrich_episode_titles_for_shows(series_list: list[dict], force_refresh: bool
     cache = load_ep_titles_cache(force_refresh=force_refresh)
     tasks: list[tuple[int, int]] = []
 
-    for idx, s in enumerate(series_list):
+    for s in series_list:
+        idx = min(s.get("rank_bg", sys.maxsize), s.get("rank_fr", sys.maxsize)) - 1
         mid = s["id"]
         if s.get("season_mode") != "tmdb_seasons":
             continue
@@ -368,6 +367,40 @@ def serialize_series(
     }
 
 
+def select_views(items: list[dict], limit: int) -> list[dict]:
+    """Deux tops indépendants à partir de la même liste triée par IMDb."""
+    bg = [x for x in items if x["base_candidate"] and x["providers"]][:limit]
+    fr = [x for x in items if x["netflix_fr_url"] or any(p != "Netflix" for p in x["providers"])][:limit]
+    if not any(x["base_candidate"] and "Netflix" in x["providers"] for x in items) or not any(
+        x["netflix_fr_url"] for x in items
+    ):
+        raise RuntimeError("Collecte Netflix BG ou FR vide, conservation de la publication précédente")
+    print(f"  → Tops BG {len(bg)} / FR {len(fr)}", file=sys.stderr)
+    for i, x in enumerate(bg, 1):
+        x["rank_bg"] = i
+    for i, x in enumerate(fr, 1):
+        x["rank_fr"] = i
+    return [x for x in items if "rank_bg" in x or "rank_fr" in x]
+
+
+def serialize_views(items: list[dict], serialize) -> tuple[list[dict], list[dict]]:
+    # Les anciens clients lisent toujours le top BG. Une fiche commune ne pèse qu'une fois.
+    bg, extra = [], []
+    for x in items:
+        row = serialize(x, x.get("rank_bg") or x["rank_fr"])
+        if "rank_fr" in x:
+            row["rankFR"] = x["rank_fr"]
+            row["netflixFrUrl"] = x["netflix_fr_url"]
+        if "rank_bg" in x:
+            bg.append(row)
+        else:
+            row["providers"] = [p for p in row["providers"] if p != "Netflix"]
+            if not row["providers"]:
+                row["watchUrl"] = None
+            extra.append(row)
+    return bg, extra
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Exporte les données statiques JSON pour GitHub Pages")
     parser.add_argument("--out", type=str, default=str(ROOT_DIR / "docs" / "data.json"), help="Fichier JSON de sortie")
@@ -380,41 +413,21 @@ def main() -> None:
         print("Erreur: TMDB_API_KEY et TMDB_SESSION_ID doivent être définis.", file=sys.stderr)
         sys.exit(1)
 
-    account = get_account()
-    watch_region = resolve_watch_region(account, None)
-    provider_ids = resolve_provider_ids(None)
-    account_id = account["id"]
-
-    print(f"📦 Export Web JSON (région {watch_region}, fournisseurs [{provider_ids}])...", file=sys.stderr)
+    account_id = get_account()["id"]
+    print("📦 Export Web JSON (Netflix BG/FR, Prime Video et Apple TV BG)...", file=sys.stderr)
     gmap = fetch_genres_map()
     imdb_ratings = load_imdb_ratings(min_votes=args.min_imdb_votes, force_refresh=args.refresh_cache)
     tmdb_cache = load_tmdb_cache(force_refresh=args.refresh_cache)
 
-    movies_all = build_list(
-        "movie",
-        account_id,
-        watch_region,
-        provider_ids,
-        imdb_ratings,
-        tmdb_cache,
-        limit=args.limit,
-        filter_vus=False,
-        force_refresh=args.refresh_cache,
-    )
-    assert isinstance(movies_all, list)
+    def collect(mt: str) -> list[dict]:
+        all_items = build_list(
+            mt, account_id, "BG", "8|119|350", imdb_ratings, tmdb_cache,
+            limit=None, filter_vus=False, force_refresh=args.refresh_cache, netflix_fr=True,
+        )
+        return select_views(all_items, args.limit)
 
-    series_all = build_list(
-        "tv",
-        account_id,
-        watch_region,
-        provider_ids,
-        imdb_ratings,
-        tmdb_cache,
-        limit=args.limit,
-        filter_vus=False,
-        force_refresh=args.refresh_cache,
-    )
-    assert isinstance(series_all, list)
+    movies_all = collect("movie")
+    series_all = collect("tv")
 
     ep_titles = enrich_episode_titles_for_shows(series_all, force_refresh=args.refresh_cache)
     titles = load_titles(
@@ -422,13 +435,14 @@ def main() -> None:
         force_refresh=args.refresh_cache,
     )
 
-    movies_out = [serialize_movie(m, idx, gmap, titles) for idx, m in enumerate(movies_all, 1)]
-    series_out = [serialize_series(s, idx, gmap, ep_titles, titles) for idx, s in enumerate(series_all, 1)]
+    movies_out, extra_movies = serialize_views(movies_all, lambda m, i: serialize_movie(m, i, gmap, titles))
+    series_out, extra_series = serialize_views(series_all, lambda s, i: serialize_series(s, i, gmap, ep_titles, titles))
 
     now_utc = datetime.datetime.now(datetime.timezone.utc).astimezone()
     payload = {
         "generatedAt": now_utc.isoformat(timespec="seconds"),
-        "region": watch_region,
+        "region": "BG",
+        "netflixFR": {"extraMovies": extra_movies, "extraSeries": extra_series},
         "minImdbVotes": args.min_imdb_votes,
         "providers": ["Netflix", "Prime Video", "Apple TV"],
         "movies": movies_out,
@@ -440,7 +454,7 @@ def main() -> None:
     out_path.write_text(json.dumps(payload, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     size_kb = out_path.stat().st_size / 1024
     print(
-        f"✅ Exporté {len(movies_out)} films + {len(series_out)} séries (catalogue public, sans « vus ») "
+        f"✅ Exporté {len(movies_all)} films + {len(series_all)} séries (catalogue public, sans « vus ») "
         f"→ {out_path} ({size_kb:.0f} Ko)",
         file=sys.stderr,
     )

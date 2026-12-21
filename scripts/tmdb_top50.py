@@ -562,6 +562,7 @@ def fetch_discover(
     pages: int,
     min_tmdb_votes: int,
     vote_count_pages: int = 8,
+    strict: bool = False,
 ) -> list[dict]:
     def fetch_page(sort_by: str, p: int, min_v: int) -> list[dict]:
         params = {
@@ -580,9 +581,15 @@ def fetch_discover(
             payload = r.json()
             if payload.get("status_message"):
                 raise RuntimeError(payload.get("status_message", str(payload)))
-            return payload.get("results", [])
+            results = payload["results"]
+            if strict and not results and p <= payload.get("total_pages", 1):
+                raise ValueError("Page vide")
+            return results
         except Exception as e:
-            print(f"⚠️  Erreur Discover {mt} ({sort_by} p{p}) : {e}", file=sys.stderr)
+            message = f"Erreur Discover {mt} {watch_region} ({sort_by} p{p})"
+            if strict:
+                raise RuntimeError(message) from None
+            print(f"⚠️  {message} : {type(e).__name__}", file=sys.stderr)
             return []
 
     tasks: list[tuple[str, int, int]] = []
@@ -621,7 +628,14 @@ def list_flatrate_providers(watch_region: str) -> None:
             print(f"  {pid:5}  {name}")
 
 
-def fetch_tmdb_detail_entry(mt: str, mid: int, watch_region: str) -> dict:
+def watch_link(mt: str, mid: int, country: str, offers: dict) -> str:
+    link = offers.get("link") or ""
+    if link.startswith(f"https://www.themoviedb.org/{mt}/{mid}") and link.endswith(f"/watch?locale={country}"):
+        return link
+    return f"https://www.themoviedb.org/{mt}/{mid}/watch?locale={country}"
+
+
+def fetch_tmdb_detail_entry(mt: str, mid: int, watch_region: str, netflix_fr: bool = False) -> dict:
     seasons_meta: list[dict] | None = None
     if mt == "movie":
         d = request_get(
@@ -637,10 +651,9 @@ def fetch_tmdb_detail_entry(mt: str, mid: int, watch_region: str) -> dict:
         imdb_id = (d.get("external_ids") or {}).get("imdb_id")
         seasons_meta = extract_tmdb_seasons_meta(d)
 
-    region_data = (
-        (d.get("watch/providers") or {}).get("results", {}).get(watch_region) or {}
-    )
-    watch_url = region_data.get("link") or f"https://www.themoviedb.org/{mt}/{mid}/watch?locale={watch_region}"
+    countries = (d.get("watch/providers") or {}).get("results") or {}
+    region_data = countries.get(watch_region) or {}
+    watch_url = watch_link(mt, mid, watch_region, region_data)
     flatrate = [
         [p.get("provider_id"), p.get("provider_name")]
         for p in (region_data.get("flatrate") or [])
@@ -652,6 +665,10 @@ def fetch_tmdb_detail_entry(mt: str, mid: int, watch_region: str) -> dict:
         "watch_url": watch_url,
         "flatrate": flatrate,
     }
+    if netflix_fr:
+        fr = countries.get("FR") or {}
+        available = any(p.get("provider_id") == 8 for p in fr.get("flatrate") or [])
+        entry["netflix_fr_url"] = watch_link(mt, mid, "FR", fr) if available else None
     if seasons_meta is not None:
         entry["seasons"] = seasons_meta
     return entry
@@ -687,20 +704,27 @@ def build_list(
     provider_ids: str,
     imdb_ratings: dict[str, tuple[float, int]],
     tmdb_cache: dict,
-    limit: int = 50,
+    limit: int | None = 50,
     filter_vus: bool = True,
     force_refresh: bool = False,
     split_catchup: bool = False,
+    netflix_fr: bool = False,
 ) -> list[dict] | tuple[list[dict], list[dict]]:
     cfg = DISCOVER_CONFIG[mt]
-    candidates = fetch_discover(
-        mt,
-        watch_region,
-        provider_ids,
-        pages=cfg["pages"],
-        min_tmdb_votes=cfg["min_tmdb_votes"],
-        vote_count_pages=cfg.get("vote_count_pages", 8),
-    )
+
+    def discover(country: str, ids: str) -> list[dict]:
+        items = fetch_discover(
+            mt, country, ids,
+            pages=cfg["pages"],
+            min_tmdb_votes=cfg["min_tmdb_votes"],
+            vote_count_pages=cfg.get("vote_count_pages", 8),
+            strict=netflix_fr,
+        )
+        if netflix_fr and not items:
+            raise RuntimeError(f"Découverte vide pour {mt} {country}")
+        return items
+
+    candidates = discover(watch_region, provider_ids)
     rated_ids: set[int] = set()
     rated_tv_episodes: dict[int, dict[tuple[int, int], float]] = {}
     if account_id is not None:
@@ -742,12 +766,19 @@ def build_list(
                         if item:
                             candidates.append(item)
 
+    # Le classement historique reste limité aux candidats d'origine, séries suivies incluses.
+    # Les deux pays sont dans la même réponse watch/providers, une requête par titre suffit.
+    if netflix_fr:
+        base_ids = {m["id"] for m in candidates}
+        candidates.extend(m for m in discover("FR", "8") if m["id"] not in base_ids)
+
     selected_ids = {int(x) for x in provider_ids.split("|") if x.isdigit()}
     missing = [
         m["id"]
         for m in candidates
         if (
             f"{mt}:{m['id']}:{watch_region}" not in tmdb_cache
+            or (netflix_fr and "netflix_fr_url" not in tmdb_cache[f"{mt}:{m['id']}:{watch_region}"])
             or (mt == "tv" and "seasons" not in tmdb_cache[f"{mt}:{m['id']}:{watch_region}"])
         )
     ]
@@ -759,7 +790,7 @@ def build_list(
 
     if missing:
         def fetch_one(mid: int) -> tuple[str, dict]:
-            return f"{mt}:{mid}:{watch_region}", fetch_tmdb_detail_entry(mt, mid, watch_region)
+            return f"{mt}:{mid}:{watch_region}", fetch_tmdb_detail_entry(mt, mid, watch_region, netflix_fr)
 
         with ThreadPoolExecutor(max_workers=10) as pool:
             for cache_key, entry in pool.map(fetch_one, missing):
@@ -784,7 +815,9 @@ def build_list(
         if not entry:
             continue
         providers = extract_providers(entry, selected_ids)
-        if selected_ids and not providers:
+        if netflix_fr:
+            m = {**m, "base_candidate": m["id"] in base_ids, "netflix_fr_url": entry["netflix_fr_url"]}
+        if selected_ids and not providers and not (netflix_fr and m["netflix_fr_url"]):
             continue
         imdb_id = entry.get("imdb_id")
         imdb_info = imdb_ratings.get(imdb_id) if imdb_id else None

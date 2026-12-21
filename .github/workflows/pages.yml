@@ -133,12 +133,12 @@ jobs:
           restore-keys: |
             tmdb-imdb-cache-${{ runner.os }}-
       - run: pip install -q -r requirements.txt
+      - name: Tester les deux vues vidéo hors réseau
+        run: python -m unittest discover -s tests
       - name: Export data.json (TMDB + IMDb)
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           TMDB_SESSION_ID: ${{ secrets.TMDB_SESSION_ID }}
-          TMDB_WATCH_REGION: ${{ vars.TMDB_WATCH_REGION || 'BG' }}
-          TMDB_WATCH_PROVIDER_IDS: ${{ vars.TMDB_WATCH_PROVIDER_IDS || '8,119,350' }}
         run: python -u scripts/export_web.py --out out/data.json
       - uses: actions/upload-artifact@v4
         with:
@@ -318,6 +318,19 @@ jobs:
               fi
             fi
           done
+
+      # Ne jamais remplacer les deux vues par le vieux data.json BG du dépôt.
+      - name: Vérifier les deux catalogues Netflix avant publication
+        run: |
+          python - <<'PY'
+          import json
+          data = json.load(open("docs/data.json"))
+          assert data["region"] == "BG"
+          for key, extra in (("movies", "extraMovies"), ("series", "extraSeries")):
+              assert any("Netflix" in x["providers"] for x in data[key])
+              assert any(x.get("netflixFrUrl") and x.get("rankFR")
+                         for x in data[key] + data["netflixFR"][extra])
+          PY
 
       - name: Setup Pages
         uses: actions/configure-pages@v5
