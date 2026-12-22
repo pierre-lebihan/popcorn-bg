@@ -315,6 +315,7 @@
     statusTouched: false,
     providers: new Set(),
     genre: "all",
+    exclusions: { movies: loadExclusions("movies"), series: loadExclusions("series") },
     preset: "none",
     sort: "imdb",
     showAllLimit: false,
@@ -345,6 +346,29 @@
     modalEpShowAll: false
   };
 
+  function loadExclusions(tab) {
+    try {
+      const values = JSON.parse(localStorage.getItem("popcorn_exclude_" + tab));
+      if (Array.isArray(values)) return new Set(values.filter((v) => typeof v === "string" && v));
+    } catch (_) {
+      // Stockage indisponible ou préférence illisible.
+    }
+    return new Set();
+  }
+
+  function saveExclusions() {
+    try {
+      localStorage.setItem("popcorn_exclude_" + state.tab, JSON.stringify([...state.exclusions[state.tab]]));
+    } catch (_) {
+      // Le choix reste valable pour cette visite.
+    }
+  }
+
+  function isExcluded(item, tab) {
+    const excluded = state.exclusions[tab];
+    return excluded?.size > 0 && (item.genres || []).some((genre) => excluded.has(genre));
+  }
+
   function loadGameTier() {
     try {
       return localStorage.getItem("popcorn_game_tier") || "all";
@@ -362,6 +386,9 @@
   const elSearchInput = $("searchInput");
   const elSearchClear = $("searchClear");
   const elBtnAdvToggle = $("btnAdvToggle");
+  const elBtnExclude = $("btnExclude");
+  const elExclusions = $("exclusions");
+  const elExcludeChoices = $("excludeChoices");
   const elAdvCount = $("advCount");
   const elQuickChips = $("quickChips");
   const elAdvPanel = $("advPanel");
@@ -1936,6 +1963,7 @@
     if (state.tab === "games" && state.gamePlayers > 0) c++;
     if (state.tab === "games" && state.gameShelf === "mac" && state.gameOrigin) c++;
     if (state.genre !== "all") c++;
+    c += state.exclusions[state.tab]?.size || 0;
     if (state.tab === "reading" && state.shelf === "bd" && state.bdAward !== "all") c++;
     if (state.preset !== "none") c++;
     if (state.sort !== "imdb") c++;
@@ -1961,7 +1989,7 @@
     const status = validStatuses.includes(state.status) ? state.status : validStatuses[0];
 
     const filtered = source.filter((item) => {
-      if (!matchStatus(item, status)) return false;
+      if (isExcluded(item, state.tab) || !matchStatus(item, status)) return false;
       if (state.preset === "fresh" && !isFresh(item)) return false;
 
       if (state.genre !== "all" && !(item.genres || []).includes(state.genre)) return false;
@@ -2135,8 +2163,8 @@
       const status = CATALOGS[name].status;
       document.getElementById(id).textContent = status === "ready" ? count() : status === "error" ? "!" : "…";
     };
-    badge("badgeMovies", "video", () => DATA.movies.filter((x) => matchStatus(x, st)).length);
-    badge("badgeSeries", "video", () => DATA.series.filter((x) => matchStatus(x, st)).length);
+    badge("badgeMovies", "video", () => DATA.movies.filter((x) => !isExcluded(x, "movies") && matchStatus(x, st)).length);
+    badge("badgeSeries", "video", () => DATA.series.filter((x) => !isExcluded(x, "series") && matchStatus(x, st)).length);
     badge("badgeReading", "reading", () =>
       [...(BOOKS.manga || []), ...(BD.bd || []), ...(NOVELS.novels || [])].filter((x) => matchStatus(x, stRead)).length || "–"
     );
@@ -2178,7 +2206,64 @@
     document.body.classList.toggle("adv-open", open);
   }
 
+  function exclusionLabel(genre) {
+    return genre === "Documentaire" ? "Documentaires" : genre;
+  }
+
+  function updateExclusionResults() {
+    const count = getFilteredList().length;
+    $("excludeResults").textContent = "Voir " + count + (count > 1 ? " résultats" : " résultat");
+    $("clearExclusions").disabled = !state.exclusions[state.tab].size;
+  }
+
+  elBtnExclude.addEventListener("click", () => {
+    const excluded = state.exclusions[state.tab];
+    const counts = new Map([["Documentaire", 0], ["Stand-up", 0]]);
+    for (const item of tabSource(state.tab)) {
+      for (const g of item.genres || []) counts.set(g, (counts.get(g) || 0) + 1);
+    }
+    // Une exclusion reste modifiable même si ce pays n’a aucun titre correspondant.
+    for (const g of excluded) if (!counts.has(g)) counts.set(g, 0);
+    const genres = [...counts.keys()];
+    const ordered = [...genres.slice(0, 2), ...genres.slice(2).sort((a, b) => a.localeCompare(b, "fr"))];
+    elExcludeChoices.innerHTML = ordered.map((g) =>
+      '<label><input type="checkbox" value="' + esc(g) + '"' + (excluded.has(g) ? " checked" : "") + ">" +
+      esc(exclusionLabel(g)) + "<small>" + counts.get(g) + "</small></label>"
+    ).join("");
+    $("excludeTitle").textContent = state.tab === "movies" ? "Exclure des films" : "Exclure des séries";
+    updateExclusionResults();
+    elExclusions.showModal();
+    elExclusions.scrollTop = 0;
+  });
+
+  elExcludeChoices.addEventListener("change", (event) => {
+    const { checked, value } = event.target;
+    const excluded = state.exclusions[state.tab];
+    if (checked) {
+      excluded.add(value);
+      if (state.genre === value) state.genre = "all";
+    } else excluded.delete(value);
+    saveExclusions();
+    updateExclusionResults();
+    renderAll();
+  });
+
+  $("clearExclusions").addEventListener("click", () => {
+    state.exclusions[state.tab].clear();
+    saveExclusions();
+    for (const input of elExcludeChoices.querySelectorAll("input")) input.checked = false;
+    updateExclusionResults();
+    $("excludeResults").focus();
+    renderAll();
+  });
+
   function renderToolbar() {
+    const excluded = state.exclusions[state.tab];
+    elBtnExclude.hidden = !excluded || !videoViews.BG;
+    if (excluded) {
+      elBtnExclude.textContent = excluded.size ? "Exclure · " + excluded.size : "Exclure";
+      elBtnExclude.classList.toggle("active", excluded.size > 0);
+    }
     const query = state.tab === "episodes" ? state.epQuery : state.q;
     if (elSearchInput.value !== query) elSearchInput.value = query;
     elSearchClear.classList.toggle("visible", query.length > 0);
@@ -2260,12 +2345,18 @@
     const presetMap = Object.fromEntries(presets);
 
     // Ligne 1 : Plateformes (ou type de lecture) + filtres avancés actifs (supprimables en 1 toucher) + bouton Tous les filtres
+    let exclusionRow = "";
     let row1 = '<div class="chip-scroll">';
     if (games) {
       row1 += state.gameShelf === "cloud" ? cloudChips() : platformShelfChips();
     } else if (reading) {
       readingKinds().forEach(([val, lbl]) => (row1 += chip("set-book-kind", val, lbl, state.bookKind === val)));
     } else {
+      if (excluded.size) {
+        exclusionRow = '<div class="chip-scroll">' + [...excluded].map((g) =>
+          chip("remove-exclusion", g, "Sans " + esc(exclusionLabel(g)) + " ✕", false, "excluded")
+        ).join("") + "</div>";
+      }
       row1 += chip("prov-all", "", "Toutes", state.providers.size === 0);
       [
         ["Netflix", "prov-netflix", "dot-netflix"],
@@ -2313,6 +2404,7 @@
       : "";
     elQuickChips.innerHTML =
       (games ? '<div class="chip-scroll">' + gameShelfChips() + "</div>" : reading ? readingShelfRow() : "") +
+      exclusionRow +
       row1 +
       playerRow +
       row2;
@@ -2897,7 +2989,8 @@
       }
     }
 
-    const fresh = isSearching || state.preset === "fresh" ? 0 : tabSource(state.tab).filter(isFresh).length;
+    const fresh = isSearching || state.preset === "fresh" ? 0
+      : tabSource(state.tab).filter((x) => !isExcluded(x, state.tab) && isFresh(x)).length;
     if (fresh) {
       html +=
         '<div class="catchup-banner" data-action="set-preset" data-val="fresh"><div class="catchup-banner-text">✨ <strong>' +
@@ -4229,6 +4322,10 @@
     elSearchClear.classList.remove("visible");
     state.status = defaultStatus();
     state.providers.clear();
+    if (state.exclusions[state.tab]) {
+      state.exclusions[state.tab].clear();
+      saveExclusions();
+    }
     state.gamePlatformFilter = "";
     state.xboxCloudOnly = false;
     state.gameOrigin = "";
@@ -4267,6 +4364,7 @@
       state.status = defaultStatus(tab);
     }
     state.tab = tab;
+    if (state.exclusions[tab]?.has(state.genre)) state.genre = "all";
     saveNav();
     state.advOpen = false;
     if (tab === "movies" && (state.preset === "miniseries" || state.preset === "episodic")) state.preset = "none";
@@ -4532,7 +4630,14 @@
         state.preset = state.preset === val ? "none" : val;
         renderAll();
         break;
+      case "remove-exclusion":
+        state.exclusions[state.tab].delete(val);
+        saveExclusions();
+        renderAll();
+        elBtnExclude.focus();
+        break;
       case "set-genre":
+        if (state.exclusions[state.tab]?.delete(val)) saveExclusions();
         state.genre = val;
         renderAll();
         break;
@@ -4673,7 +4778,7 @@
     if (e.target === elModalBackdrop) closeModal(false);
   });
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") {
+    if (e.key === "Escape" && !elExclusions.open) {
       if (elModalBackdrop.classList.contains("open")) closeModal(false);
       else if (state.advOpen) {
         state.advOpen = false;

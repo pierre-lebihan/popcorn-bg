@@ -379,6 +379,62 @@
       color: var(--accent);
     }
 
+    #btnExclude[hidden] { display: none; }
+    #btnExclude.active, .chip.excluded {
+      color: #fed7aa;
+      background: rgba(251, 146, 60, 0.13);
+      border-color: rgba(251, 146, 60, 0.6);
+    }
+    #exclusions {
+      width: min(94vw, 520px);
+      max-height: 85dvh;
+      padding: 16px 16px 0;
+      color: var(--text);
+      background: #121724;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius);
+      overscroll-behavior: contain;
+    }
+    #exclusions::backdrop { background: rgba(3, 5, 9, 0.72); }
+    #exclusions h2 { font-size: 18px; margin: 0; }
+    #exclusions p { color: var(--text-dim); font-size: 14px; margin: 6px 0 12px; }
+    #excludeChoices {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+      gap: 6px;
+      padding-bottom: 10px;
+    }
+    #excludeChoices label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      cursor: pointer;
+    }
+    #excludeChoices label:has(:checked) { border-color: var(--amber); color: #fed7aa; }
+    #excludeChoices input { width: 18px; height: 18px; accent-color: var(--amber); margin: 0; }
+    #excludeChoices small { margin-left: auto; color: var(--text-dim); }
+    #exclusions button { min-height: 44px; }
+    #exclusions :focus-visible, #btnExclude:focus-visible { outline: 2px solid var(--accent); }
+    #exclusions .btn-reset:disabled { color: var(--text-dim); cursor: default; }
+    .app-header:has(#btnExclude:not([hidden])) .adv-panel {
+      max-height: max(150px, calc(100dvh - 270px - var(--safe-top) - var(--safe-bottom)));
+    }
+    @media (max-height: 430px) {
+      body.adv-open .app-header:has(#btnExclude:not([hidden])) { position: relative; }
+    }
+    @media (max-width: 719px) {
+      .cards-grid:has(> [data-key^="movie:"], > [data-key^="tv:"]) { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 410px) {
+      #btnExclude:not([hidden]), #btnExclude:not([hidden]) + #btnAdvToggle { padding-inline: 7px; }
+      #btnExclude:not([hidden]) + #btnAdvToggle .filters-label { display: none; }
+    }
+
     /* Quick Filter Rows & Scrollable / Wrapped Containers */
     .quick-bars {
       display: flex;
@@ -1832,8 +1888,10 @@
             />
             <button type="button" class="search-clear" id="searchClear" aria-label="Effacer">✕</button>
           </div>
-          <button type="button" class="btn-filter-toggle" id="btnAdvToggle">
-            ⚙️ Filtres <span id="advCount"></span>
+          <button type="button" class="btn-filter-toggle" id="btnExclude" aria-haspopup="dialog"
+                  aria-controls="exclusions" hidden>Exclure</button>
+          <button type="button" class="btn-filter-toggle" id="btnAdvToggle" aria-label="Filtres">
+            ⚙️ <span class="filters-label">Filtres</span> <span id="advCount"></span>
           </button>
         </div>
 
@@ -1844,6 +1902,16 @@
     </div>
   </header>
   <div class="adv-backdrop" id="advBackdrop"></div>
+
+  <dialog id="exclusions" aria-labelledby="excludeTitle" aria-describedby="excludeHelp">
+    <h2 id="excludeTitle">Exclure</h2>
+    <p id="excludeHelp">Masquer les titres qui correspondent à au moins un choix.</p>
+    <div id="excludeChoices"></div>
+    <form method="dialog" class="adv-footer">
+      <button type="button" id="clearExclusions" class="btn-reset">Tout décocher</button>
+      <button type="submit" class="btn-adv-apply" id="excludeResults" aria-live="polite">Voir les résultats</button>
+    </form>
+  </dialog>
 
   <main class="main-wrap" id="mainContent">
     <div class="empty-state">
@@ -1858,6 +1926,6 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous"></script>
   <script src="./config.js"></script>
-  <script src="./app.js?v=netflix-1"></script>
+  <script src="./app.js?v=exclusions-1"></script>
 </body>
 </html>

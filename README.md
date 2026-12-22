@@ -60,6 +60,8 @@ python scripts/tmdb_top50.py --region FR --providers 8,119,350
 ## Application Web Mobile (GitHub Pages + Supabase + TMDB)
 
 L'application web [`docs/index.html`](docs/index.html) + [`docs/app.js`](docs/app.js) :
+- Dans **Films** ou **Séries → Catalogue**, **Exclure** masque les titres qui correspondent à au moins un choix (Documentaires, Stand-up ou autres genres). Aucune exclusion par défaut. Les choix sont mémorisés sur cet appareil séparément pour les films et les séries, quel que soit le pays. Retirer un choix avec sa pastille ou utiliser **Tout décocher**. Si un genre est ensuite sélectionné dans les filtres positifs, son exclusion est levée.
+- L’export vidéo conserve les genres TMDB et ajoute « Stand-up » aux comédies portant le mot-clé correspondant. Des exceptions par type et identifiant TMDB couvrent les spectacles vérifiés et les fictions autour du stand-up. Une nouveauté mal renseignée peut échapper à ce classement.
 - Le sélecteur Netflix mémorise le pays sur cet appareil (Bulgarie par défaut ou France). Prime Video et Apple TV restent en Bulgarie. Les vus, saisons et épisodes sont communs aux deux vues.
 - Charge le catalogue public et les notes IMDb depuis [`docs/data.json`](docs/data.json) (aucune donnée personnelle ni clé privée dans le dépôt public).
 - Authentifie uniquement **Pierre** (`l.bihan.pierre@gmail.com`) et **Vilma** (`krstevska.vilma95@gmail.com`) via **Google OAuth** sur Supabase (`popcorn-bg`, ref `ykqwnuuuveeqgfuspkfz`), toute autre inscription étant bloquée en base (`trg_popcorn_auth_allowlist`).

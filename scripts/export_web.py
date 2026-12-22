@@ -232,13 +232,53 @@ def pick_latin_original(orig: str, lang: str, en: str, alts: list[dict]) -> str:
     return ""
 
 
+# Le mot-clé TMDB 9716 peut décrire le métier d’un personnage ou une
+# séquence. Garder les fictions et l’improvisation hors de ce format.
+NOT_STAND_UP = {
+    "movie": {703, 416477, 475557},  # Annie Hall, The Big Sick, Joker
+    "tv": {1400, 70796, 102349},  # Seinfeld, Mme Maisel, Middleditch & Schwartz
+}
+
+# Spectacles vérifiés dans les deux tops, même en cas de fiche TMDB incomplète.
+STAND_UP_SPECIALS = {
+    "movie": {
+        823754, 400608,  # Bo Burnham
+        624932, 458310, 689643, 529531,  # Chappelle, Minhaj, Louis C.K., Gadsby
+        508933, 973164,  # Ricky Gervais
+        625128, 308571, 991115,  # Bill Burr
+        367735, 520594,  # John Mulaney
+        364089, 289333, 404022, 671652,  # Jeselnik, Jefferies, Tomlinson
+    },
+    "tv": {78319, 91252},  # James Acaster, Daniel Sloss
+}
+
+
+def has_stand_up_keyword(details: dict) -> bool:
+    block = details.get("keywords") or {}
+    keywords = block.get("keywords") or block.get("results") or []
+    return any(k.get("id") == 9716 or k.get("name") in {
+        "stand-up comedy", "stand-up special", "stand-up specials"
+    } for k in keywords)
+
+
+def video_genres(mt: str, item: dict, gmap: dict[int, str], titles: dict) -> list[str]:
+    genres = unique_genres(item.get("genre_ids") or [], gmap)
+    mid = item["id"]
+    info = titles.get(f"{mt}:{mid}", {})
+    if mid in STAND_UP_SPECIALS[mt] or (
+        info.get("standUp") and mid not in NOT_STAND_UP[mt] and "Comédie" in genres
+    ):
+        genres.append("Stand-up")
+    return genres
+
+
 def load_titles(items: list[tuple[str, int]], force_refresh: bool = False) -> dict[str, dict]:
     cache: dict[str, dict] = {}
     if not force_refresh and TITLES_CACHE_FILE.exists():
         try:
             raw = json.loads(TITLES_CACHE_FILE.read_text(encoding="utf-8"))
             now = time.time()
-            cache = {k: v for k, v in raw.items() if now - v.get("ts", 0) < CACHE_TTL_SECONDS * 30}
+            cache = {k: v for k, v in raw.items() if "standUp" in v and now - v.get("ts", 0) < CACHE_TTL_SECONDS * 30}
         except Exception:
             cache = {}
 
@@ -251,7 +291,7 @@ def load_titles(items: list[tuple[str, int]], force_refresh: bool = False) -> di
             try:
                 d = request_get(
                     f"{BASE}/{mt}/{mid}",
-                    params={"api_key": KEY, "language": "en-US", "append_to_response": "alternative_titles"},
+                    params={"api_key": KEY, "language": "en-US", "append_to_response": "alternative_titles,keywords"},
                 ).json()
             except Exception:
                 return f"{mt}:{mid}", None
@@ -260,7 +300,7 @@ def load_titles(items: list[tuple[str, int]], force_refresh: bool = False) -> di
             alt_block = d.get("alternative_titles") or {}
             alts = alt_block.get("titles") or alt_block.get("results") or []
             latin = pick_latin_original(orig, d.get("original_language") or "", en, alts)
-            return f"{mt}:{mid}", {"ts": time.time(), "en": en, "origLatin": latin}
+            return f"{mt}:{mid}", {"ts": time.time(), "en": en, "origLatin": latin, "standUp": has_stand_up_keyword(d)}
 
         with ThreadPoolExecutor(max_workers=10) as pool:
             for ck, val in pool.map(fetch_one, todo):
@@ -299,7 +339,7 @@ def serialize_movie(m: dict, global_rank: int, gmap: dict[int, str], titles: dic
         "year": (m.get("release_date") or "")[:4],
         "poster": m.get("poster_path") or "",
         "overview": (m.get("overview") or "").strip(),
-        "genres": unique_genres(m.get("genre_ids") or [], gmap),
+        "genres": video_genres("movie", m, gmap, titles),
         "providers": m.get("providers") or [],
         "imdb": m.get("global_imdb_rating"),
         "votes": m.get("imdb_votes") or 0,
@@ -341,7 +381,7 @@ def serialize_series(
                 t_vf,
             ])
 
-    gnames = unique_genres(s.get("genre_ids") or [], gmap)
+    gnames = video_genres("tv", s, gmap, titles)
     return {
         "id": mid,
         "type": "tv",
@@ -434,6 +474,10 @@ def main() -> None:
         [("movie", m["id"]) for m in movies_all] + [("tv", s["id"]) for s in series_all],
         force_refresh=args.refresh_cache,
     )
+
+    for mt, items in (("movie", movies_all), ("tv", series_all)):
+        tagged = {x["id"] for x in items if titles.get(f"{mt}:{x['id']}", {}).get("standUp")}
+        print(f"  → Stand-up TMDB ({mt}) : {sorted(tagged)}", file=sys.stderr)
 
     movies_out, extra_movies = serialize_views(movies_all, lambda m, i: serialize_movie(m, i, gmap, titles))
     series_out, extra_series = serialize_views(series_all, lambda s, i: serialize_series(s, i, gmap, ep_titles, titles))
