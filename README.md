@@ -90,6 +90,15 @@ Tests vidéo hors réseau avec `python -m unittest discover -s tests` (Python 3.
 python scripts/export_books.py   # régénère docs/books.json
 ```
 
+### Comparer un manga et ses adaptations animées
+
+Dans **Films**, **Séries → Catalogue** ou **Lecture → Mangas**, cocher **Meilleure version uniquement**. Les options sous la case permettent de privilégier l’original (activé par défaut) et de masquer les histoires terminées. **Retrouver toutes les versions** désactive les deux filtres de découverte. Dans une fiche, ouvrir **Comparer les versions** pour naviguer, choisir ou rétablir le conseil automatique. Ces réglages restent dans `popcorn_stories_v1` sur cet appareil. Ils ne modifient aucun suivi.
+
+- Ajouter une correspondance dans [data/anime.json](data/anime.json) après contrôle du récit, des identifiants AniList du manga et de l’animé, du type et de l’ID TMDB, de l’année et de l’ID IMDb. Ne pas inclure les suites, préquelles ou spin-offs. À chaque export Lecture, seules les relations directes AniList `ADAPTATION` confirmées sont intégrées à `books.json`. Le navigateur vérifie la présence, l’année, le genre Animation et l’URL IMDb dans l’export vidéo courant. Les titres servent seulement à la recherche. Un rapprochement absent laisse les deux fiches indépendantes.
+- `start` indique un début commun, `partial` une adaptation partielle et `alternative` une version divergente conservée séparément. Seul `main` documente la trame principale jusqu’à sa conclusion, sans garantir chaque scène ou la disponibilité des derniers épisodes sur une plateforme. Il exige une source, un manga terminé et pour une série un découpage exact des saisons et épisodes. Le masquage croisé pour une histoire terminée exige un suivi personnel « lu » ou « vu » sur cette trame. Les reprises et les listes de suivi restent indépendantes.
+- [stories.js](docs/stories.js) compare les rangs centiles des mêmes histoires dans chaque support (union des deux pays, minimum 20 paires non ambiguës par format, 1 000 votes AniList et 3 000 votes IMDb par paire). Les ex æquo partagent le rang moyen. Pour passer devant le manga, une vidéo doit être disponible, couvrir la trame principale, atteindre le 80ᵉ centile et réunir au moins 10 000 votes IMDb face à 3 000 votes AniList minimum. L’avance requise est de 25 points, ou 5 sans préférence pour l’original, plus 20 pour un film. Ce sont des seuils de préférence, sans mesure de fidélité.
+- Tests hors réseau avec `python -m unittest discover -s tests` et `node --test tests/stories.test.cjs`.
+
 ### Section 📚 Lecture (BD & comics)
 
 Aucun site de notes BD fiable n'a d'API ouverte : le classement BD & comics repose sur un **référentiel figé**, mis à jour à la main de temps en temps.

@@ -188,6 +188,8 @@
     } else {
       const raw = user.eps.get(series.id) || [];
       if (raw.length) {
+        // Le suivi peut concerner un animé de l’autre pays, absent de l’index actif.
+        if (!series._bySeason) indexSeasons(series);
         const relSet = new Set(rel);
         if (series.seasonMode === "tmdb_single_split") {
           raw.forEach(([s, e, r]) => {
@@ -399,6 +401,125 @@
   const elBtnRandom = $("btnRandom");
   const elBtnAccount = $("btnAccount");
 
+  // Préférences locales uniquement. Le suivi du foyer reste en lecture seule ici.
+  const storyKey = "popcorn_stories_v1";
+  const storySettings = { best: false, original: true, hide: false, choices: {} };
+  const storyPanel = $("storyPanel");
+  let stories = new Map();
+  try {
+    const saved = JSON.parse(localStorage.getItem(storyKey));
+    for (const k of ["best", "original", "hide"]) {
+      if (typeof saved?.[k] === "boolean") storySettings[k] = saved[k];
+    }
+    for (const [k, v] of Object.entries(saved?.choices || {})) {
+      if (/^manga:\d+$/.test(k) && typeof v === "string" && /^(tv|movie|manga):\d+$/.test(v)) storySettings.choices[k] = v;
+    }
+  } catch (_) { /* Préférences indisponibles */ }
+
+  function indexStories() {
+    stories = new Map();
+    if (!storyPanel || typeof PopcornStories === "undefined") return;
+    try {
+      stories = PopcornStories.build(BOOKS, videoViews, DATA);
+      for (const group of new Set(stories.values())) {
+        group.aliases = norm([group.book, ...group.videos].flatMap(v =>
+          [v.title, v.item.title, v.item.alt, v.item.en, v.item.orig]).filter(Boolean).join(" "));
+      }
+    } catch (_) {
+      stories.clear(); // Une ancienne réponse ne doit jamais bloquer les catalogues.
+    }
+  }
+
+  function saveStories() {
+    try { localStorage.setItem(storyKey, JSON.stringify(storySettings)); }
+    catch (_) { toast("Choix valable pour cette visite uniquement."); }
+    renderAll();
+    if (state.modalKey) renderModalContent();
+  }
+
+  storyPanel?.addEventListener("change", (event) => {
+    const name = event.target.name;
+    if (["best", "original", "hide"].includes(name)) {
+      storySettings[name] = event.target.checked;
+      saveStories();
+    }
+  });
+
+  function renderStoryPanel() {
+    if (!storyPanel) return;
+    storyPanel.hidden = !(state.tab === "movies" || state.tab === "series" ||
+      (state.tab === "reading" && state.shelf === "manga"));
+    if (storyPanel.hidden) return;
+    for (const input of storyPanel.querySelectorAll("input")) input.checked = storySettings[input.name];
+    $("storySummary").textContent = "Mangas & animés" + (storySettings.hide ? " · Déjà finis masqués" : " · Options");
+    $("storyShow").hidden = !storySettings.best && !storySettings.hide;
+    $("storyNotice").textContent = stories.size ? "" :
+      [CATALOGS.video, CATALOGS.reading].some(c => ["idle", "loading"].includes(c.status))
+        ? "Comparaison en cours…" : "Comparaison indisponible. Toutes les versions sont conservées.";
+  }
+
+  const storyExcluded = item => isExcluded(item, item.type === "movie" ? "movies" : "series");
+
+  function storyVisible(item, status) {
+    const group = stories.get(item._key);
+    if (!group) return true;
+    const history = x => {
+      const own = statusOf(me(), x);
+      // Si la version conseillée est hors de la liste « ensemble », garder l’autre support.
+      if (status === "todoBoth" && own === "unwatched" && isFinished(other(), x)) return "locked";
+      return own;
+    };
+    return PopcornStories.visible(group, item._key, storySettings, status, history, storyExcluded);
+  }
+
+  function storyPill(item) {
+    const group = stories.get(item._key);
+    if (!group) return "";
+    const { winner } = PopcornStories.recommend(group, storySettings, storyExcluded);
+    return '<button class="genre-pill story-pill" data-action="open-modal" data-key="' + item._key + '">' +
+      (winner.key === item._key ? "★ Conseillé" : "Comparer") + ' · ' + (1 + group.videos.length) + ' versions</button>';
+  }
+
+  function storyLabel(v) {
+    return v.item.type === "manga" ? "Manga" : v.item.type === "tv" ? "Série animée" : "Film d’animation";
+  }
+
+  function storySection(item) {
+    const group = stories.get(item._key);
+    if (!group) return "";
+    const { book, videos } = group;
+    const { winner, reason } = PopcornStories.recommend(group, storySettings, storyExcluded);
+    const choice = storySettings.choices[book.key];
+    const rows = [book, ...videos].map(v => {
+      const x = v.item;
+      const manga = v === book;
+      const coverage = manga ? "Catalogue AniList · lecture à vérifier"
+        : v.main ? "Trame principale" : v.scope === "alternative" ? "Version divergente · conservée"
+        : v.scope === "partial" ? "Adaptation partielle" : "Début commun · couverture à confirmer";
+      const providers = !v.available ? "Hors catalogue ici · présent en vue " + v.countries.join("/")
+        : manga ? "" : x.providers.map(providerLabel).join(" · ") + (storyExcluded(x) ? " · exclu" : "");
+      const rating = (manga ? "AniList " + fmt1(x.score) : "IMDb " + fmt1(x.imdb)) + "/10 · " + fmtVotes(x.votes) + " votes";
+      const open = v.available && x !== item
+        ? '<button class="chip" data-action="open-modal" data-key="' + v.key + '">Ouvrir la fiche</button>' : "";
+      const pick = v.available && choice !== v.key && (manga || !storyExcluded(x))
+        ? '<button class="chip" data-action="story-pick" data-val="' + v.key + '">Préférer ' +
+          (manga ? "le manga" : x.type === "tv" ? "cette série" : "ce film") + '</button>' : "";
+      return '<div class="story-row"><strong>' + (v === winner ? "★ " : "") + storyLabel(v) + " · " +
+        esc(x.title) + " (" + esc(x.year) + ")" + (choice === v.key ? " · Ton choix" : "") +
+        '</strong><div>' + coverage + '</div><div>' + esc(providers) + '</div><div>' + esc(rating) +
+        ' · <a target="_blank" rel="noopener" href="https://anilist.co/' +
+        (manga ? "manga/" + x.id : "anime/" + v.anime) + '">AniList ↗</a></div>' +
+        (v.ranks ? '<div>Classements sur ' + v.ranks.count + ' histoires (100 = sommet) · Animé IMDb ' + v.ranks.anime +
+          '/100 · Manga AniList ' + v.ranks.manga + '/100.</div>' : "") +
+        '<div class="story-buttons">' + open + pick + '</div></div>';
+    }).join("");
+    return '<section class="sheet-section story-section"><strong>Conseil · ' + storyLabel(winner) +
+      (videos.length > 1 ? " · " + esc(winner.item.title) : "") + '</strong><p>' + reason + '</p>' +
+      (choice ? '<button class="chip" data-action="story-auto">Revenir au choix automatique</button>' : "") +
+      '<details><summary>Comparer les ' + (1 + videos.length) + ' versions</summary>' + rows +
+      '<p>Ton choix agit sur la découverte uniquement. Chaque version garde son propre suivi.</p></details></section>';
+  }
+
   function esc(val) {
     if (val === null || val === undefined) return "";
     return String(val)
@@ -504,20 +625,22 @@
     item._search = norm(
       [item.title, item.en, item.orig, item.year, (item.genres || []).join(" "), item.overview].join(" ")
     );
-    if (item.type === "tv") {
-      item._bySeason = new Map();
-      (item.episodes || []).forEach((ep) => {
-        if (!item._bySeason.has(ep[0])) item._bySeason.set(ep[0], []);
-        item._bySeason.get(ep[0]).push(ep);
-      });
-      // IMDb numérote parfois en absolu (ex. One Piece S2E62) alors que TMDB repart à E1
-      item._off = new Map();
-      item._bySeason.forEach((eps, s) => {
-        const minEp = Math.min(...eps.map((e) => e[1]));
-        if (minEp > 3) item._off.set(s, minEp - 1);
-      });
-    }
+    if (item.type === "tv") indexSeasons(item);
     ITEM_MAP.set(item._key, item);
+  }
+
+  function indexSeasons(item) {
+    item._bySeason = new Map();
+    (item.episodes || []).forEach((ep) => {
+      if (!item._bySeason.has(ep[0])) item._bySeason.set(ep[0], []);
+      item._bySeason.get(ep[0]).push(ep);
+    });
+    // IMDb numérote parfois en absolu (ex. One Piece S2E62) alors que TMDB repart à E1
+    item._off = new Map();
+    item._bySeason.forEach((eps, s) => {
+      const minEp = Math.min(...eps.map((e) => e[1]));
+      if (minEp > 3) item._off.set(s, minEp - 1);
+    });
   }
 
   function formatGenDate(iso) {
@@ -1375,7 +1498,7 @@
     return ensureCatalog(name)
       .catch(() => {})
       .then(() => {
-        if (catalogOf(state.tab) === name) {
+        if (catalogOf(state.tab) === name || (name !== "games" && state.tab !== "games")) {
           renderAll();
           if (state.modalKey) renderModalContent();
         } else {
@@ -1426,6 +1549,7 @@
     });
     progCache.clear();
     indexCatalog("video", [...(DATA.movies || []), ...(DATA.series || [])]);
+    indexStories();
     assignRanks(DATA.movies, byImdb, "films");
     assignRanks(DATA.series, byImdb, "séries");
     if (!(DATA.series || []).some((s) => s.id === state.epSeriesId && s.episodes && s.episodes.length)) {
@@ -1451,6 +1575,7 @@
     BD = bd; // avant l'indexation : la recherche utilise les noms de sources BD
     NOVELS = novels;
     indexCatalog("reading", [...(BOOKS.manga || []), ...(BD.bd || []), ...(NOVELS.novels || [])]);
+    indexStories();
     computeReadingRanks();
     return prevGen !== "||" && prevGen !== [BOOKS.generatedAt, BD.generatedAt, NOVELS.generatedAt].join("|");
   }
@@ -1989,7 +2114,7 @@
     const status = validStatuses.includes(state.status) ? state.status : validStatuses[0];
 
     const filtered = source.filter((item) => {
-      if (isExcluded(item, state.tab) || !matchStatus(item, status)) return false;
+      if (isExcluded(item, tab) || !matchStatus(item, status) || !storyVisible(item, status)) return false;
       if (state.preset === "fresh" && !isFresh(item)) return false;
 
       if (state.genre !== "all" && !(item.genres || []).includes(state.genre)) return false;
@@ -2071,7 +2196,7 @@
         if (state.preset === "short" && !(item.status === "FINISHED" && item.volumes > 0 && item.volumes <= 10)) return false;
         if (state.preset === "releasing" && item.status !== "RELEASING") return false;
         if (state.preset === "recent" && Number(item.year || 0) < 2020) return false;
-        if (qNorm && !item._search.includes(qNorm)) return false;
+        if (qNorm && !item._search.includes(qNorm) && !stories.get(item._key)?.aliases.includes(qNorm)) return false;
         return true;
       }
       if (state.providers.size > 0 && !(item.providers || []).some((p) => state.providers.has(p))) return false;
@@ -2085,7 +2210,7 @@
         if (state.preset === "episodic" && !item.episodic) return false;
       }
 
-      if (qNorm && !item._search.includes(qNorm)) return false;
+      if (qNorm && !item._search.includes(qNorm) && !stories.get(item._key)?.aliases.includes(qNorm)) return false;
       return true;
     });
 
@@ -2163,10 +2288,10 @@
       const status = CATALOGS[name].status;
       document.getElementById(id).textContent = status === "ready" ? count() : status === "error" ? "!" : "…";
     };
-    badge("badgeMovies", "video", () => DATA.movies.filter((x) => !isExcluded(x, "movies") && matchStatus(x, st)).length);
-    badge("badgeSeries", "video", () => DATA.series.filter((x) => !isExcluded(x, "series") && matchStatus(x, st)).length);
+    badge("badgeMovies", "video", () => DATA.movies.filter((x) => !isExcluded(x, "movies") && matchStatus(x, st) && storyVisible(x, st)).length);
+    badge("badgeSeries", "video", () => DATA.series.filter((x) => !isExcluded(x, "series") && matchStatus(x, st) && storyVisible(x, st)).length);
     badge("badgeReading", "reading", () =>
-      [...(BOOKS.manga || []), ...(BD.bd || []), ...(NOVELS.novels || [])].filter((x) => matchStatus(x, stRead)).length || "–"
+      [...(BOOKS.manga || []), ...(BD.bd || []), ...(NOVELS.novels || [])].filter((x) => matchStatus(x, stRead) && storyVisible(x, stRead)).length || "–"
     );
     badge("badgeGames", "games", () =>
       gameSource().filter((x) => (state.gameShelf !== "cloud" || isGamePass(x)) && matchStatus(x, stRead)).length || "–"
@@ -2258,6 +2383,7 @@
   });
 
   function renderToolbar() {
+    renderStoryPanel();
     const excluded = state.exclusions[state.tab];
     elBtnExclude.hidden = !excluded || !videoViews.BG;
     if (excluded) {
@@ -2312,7 +2438,7 @@
       : state.tab === "movies"
       ? DATA.movies || []
       : DATA.series || [];
-    const totalCount = items.length;
+    const totalCount = items.filter(x => !isExcluded(x, state.tab) && storyVisible(x, curStatus)).length;
     const allLabel = totalCount ? "Catalogue complet (" + totalCount + ")" : "Catalogue complet";
 
     const sortOpts = games
@@ -2697,7 +2823,7 @@
       fmt1(item.score) +
       (item.votes ? ' <span class="votes">(' + fmtVotes(item.votes) + " notes)</span>" : "") +
       "</span></div>" +
-      '<div class="meta-tags">' + freshPill(item) + '<span class="kind-pill ' +
+      '<div class="meta-tags">' + freshPill(item) + storyPill(item) + '<span class="kind-pill ' +
       esc(item.kind) +
       '">' +
       esc(kindLabel(item)) +
@@ -2843,7 +2969,7 @@
       (item.tmdb ? '<span class="badge-tmdb">TMDB ' + fmt1(item.tmdb) + "</span>" : "") +
       "</div>" +
       '<div class="meta-tags">' +
-      freshPill(item) +
+      freshPill(item) + storyPill(item) +
       provPills +
       genrePills +
       "</div>" +
@@ -2990,7 +3116,7 @@
     }
 
     const fresh = isSearching || state.preset === "fresh" ? 0
-      : tabSource(state.tab).filter((x) => !isExcluded(x, state.tab) && isFresh(x)).length;
+      : tabSource(state.tab).filter((x) => !isExcluded(x, state.tab) && storyVisible(x, state.status) && isFresh(x)).length;
     if (fresh) {
       html +=
         '<div class="catchup-banner" data-action="set-preset" data-val="fresh"><div class="catchup-banner-text">✨ <strong>' +
@@ -3939,6 +4065,7 @@
     html += whoRow(item);
     html += "</div></div>";
     html += '<div class="sheet-actions"><a class="btn-action" href="' + esc(item.url) + '" target="_blank" rel="noopener">📚 AniList</a></div>';
+    html += storySection(item);
     html += renderMangaTracking(item);
     if (item.overview) {
       html +=
@@ -4236,6 +4363,7 @@
     if (item.tmdbUrl) html += '<a class="btn-action" href="' + esc(item.tmdbUrl) + '" target="_blank" rel="noopener">🎬 TMDB</a>';
     html += "</div>";
 
+    html += storySection(item);
     html += renderTrackingSection(item);
 
     if (item.overview) {
@@ -4458,6 +4586,24 @@
     const item = target.dataset.key ? ITEM_MAP.get(target.dataset.key) : null;
 
     switch (action) {
+      case "story-show":
+        storySettings.best = storySettings.hide = false;
+        saveStories();
+        break;
+      case "story-pick":
+      case "story-auto": {
+        const group = stories.get(state.modalKey);
+        if (!group) break;
+        if (action === "story-auto") delete storySettings.choices[group.book.key];
+        else storySettings.choices[group.book.key] = val;
+        saveStories();
+        const details = elModalSheet.querySelector(".story-section details");
+        if (details) {
+          details.open = true;
+          details.querySelector("summary").focus({ preventScroll: true });
+        }
+        break;
+      }
       case "toggle-adv":
         state.advOpen = !state.advOpen;
         renderToolbar();

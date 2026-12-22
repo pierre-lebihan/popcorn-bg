@@ -93,7 +93,7 @@ jobs:
             echo "Fichiers modifiés :"
             echo "$CHANGED"
             if [ "$tmdb_enabled" = "true" ] && echo "$CHANGED" | grep -qE '^scripts/(tmdb_top50|export_web)\.py$'; then tmdb=true; fi
-            echo "$CHANGED" | grep -qE '^scripts/export_books\.py$' && books=true || true
+            echo "$CHANGED" | grep -qE '^(scripts/export_books\.py|data/anime\.json)$' && books=true || true
             echo "$CHANGED" | grep -qE '^(scripts/export_bd\.py|data/bd_referentiel\.json)$' && bd=true || true
             echo "$CHANGED" | grep -qE '^(scripts/export_novels\.py|data/novels_referentiel\.json)$' && novels=true || true
             echo "$CHANGED" | grep -qE '^scripts/export_games\.py$' && games=true || true
@@ -157,6 +157,10 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q -r requirements.txt
+      - name: Tester les rapprochements hors réseau
+        run: |
+          python -m unittest discover -s tests -p test_stories.py
+          node --test tests/stories.test.cjs
       - name: Export books.json (AniList)
         run: python -u scripts/export_books.py --out out/books.json
       - uses: actions/upload-artifact@v4

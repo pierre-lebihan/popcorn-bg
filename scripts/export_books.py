@@ -156,6 +156,55 @@ def fetch_segment(kind: str, country: str, min_pop: int, limit: int) -> list[dic
     return out[:limit]
 
 
+# Une adaptation peut être une suite, une autre intrigue ou un seul arc.
+# Ne jamais fusionner sur le titre, ni parcourir le graphe par transitivité.
+RELATIONS = """
+query ($ids: [Int]) {
+  Page(perPage: 25) {
+    media(id_in: $ids, type: MANGA) {
+      id
+      relations { edges { relationType node { id type format startDate { year } } } }
+    }
+  }
+}
+"""
+
+
+def verified_links(manga: list[dict], registry: list[dict]) -> list[dict]:
+    ids = sorted({x["id"] for x in manga if x["kind"] == "manga"} & {r["manga"] for r in registry})
+    relations = {}
+    for start in range(0, len(ids), 25):
+        if start:
+            time.sleep(2.5)
+        media = gql(RELATIONS, {"ids": ids[start:start + 25]})["Page"]["media"]
+        for item in media:
+            for edge in item["relations"]["edges"]:
+                node = edge["node"]
+                if edge["relationType"] == "ADAPTATION" and node["type"] == "ANIME":
+                    relations[item["id"], node["id"]] = node
+    links = []
+    for row in registry:
+        node = relations.get((row["manga"], row["anime"]))
+        formats = {"movie": {"MOVIE"}, "tv": {"TV", "TV_SHORT", "ONA"}}
+        if (node and node["format"] in formats[row["type"]]
+                and node["startDate"]["year"] == row["year"]):
+            links.append(row)
+        elif row["manga"] in ids:
+            print(f"Adaptation non confirmée, ignorée : {row['title']}", file=sys.stderr)
+    return links
+
+
+def story_links(manga: list[dict]) -> list[dict]:
+    try:
+        registry = json.loads((ROOT_DIR / "data/anime.json").read_text(encoding="utf-8"))
+        links = verified_links(manga, registry)
+        print(f"AniList : {len(links)} adaptations vérifiées", file=sys.stderr)
+        return links
+    except (OSError, ValueError, RuntimeError, TypeError, KeyError) as err:
+        print(f"Relations indisponibles ({type(err).__name__}), catalogue sans liens", file=sys.stderr)
+        return []
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Exporte le classement mangas & webtoons (AniList)")
     parser.add_argument("--out", default=str(ROOT_DIR / "docs" / "books.json"))
@@ -177,6 +226,7 @@ def main() -> None:
         "generatedAt": datetime.datetime.now(datetime.timezone.utc).astimezone().isoformat(timespec="seconds"),
         "source": "AniList",
         "manga": manga,
+        "storyLinks": story_links(manga),
     }
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)

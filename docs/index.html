@@ -722,6 +722,50 @@
       padding: 4px 0;
     }
 
+    #storyPanel {
+      max-width: 1092px;
+      margin: 10px auto 0;
+      width: calc(100% - 28px);
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      padding: 3px 13px;
+      font-size: 13px;
+    }
+    #storyPanel label, .story-bar, .story-buttons {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .story-bar, .story-buttons { flex-wrap: wrap; gap: 4px 12px; }
+    #storyPanel label { min-height: 38px; cursor: pointer; font-weight: 600; }
+    #storyPanel input {
+      accent-color: var(--accent);
+      margin: 0;
+      width: 18px;
+      height: 18px;
+      flex: none;
+    }
+    #storyPanel summary, .story-section summary {
+      cursor: pointer;
+      color: var(--accent);
+      font-weight: 600;
+      padding: 9px 0;
+    }
+    #storyPanel p, #storyNotice, .story-section p, .story-row {
+      line-height: 1.5;
+      color: var(--text-dim);
+      margin: 5px 0;
+    }
+    #storyNotice:empty { display: none; }
+    .story-section { font-size: 14px; overflow-wrap: anywhere; }
+    .story-section > strong, .genre-pill.story-pill { color: var(--green); }
+    .story-pill { cursor: pointer; border: 1px solid var(--border-strong); }
+    .story-row { border-top: 1px solid var(--border-strong); padding: 9px 0; font-size: 13px; }
+    .story-row strong { color: var(--text); }
+    .story-row a { color: var(--accent); }
+    .story-buttons { margin-top: 6px; }
+
     /* Main Content Container */
     .main-wrap {
       max-width: 1120px;
@@ -1913,6 +1957,21 @@
     </form>
   </dialog>
 
+  <section id="storyPanel" aria-label="Mangas et animés" hidden>
+    <div class="story-bar">
+      <label><input type="checkbox" name="best">Meilleure version uniquement</label>
+      <button id="storyShow" class="btn-reset" data-action="story-show" hidden>Retrouver toutes les versions</button>
+    </div>
+    <details>
+      <summary id="storySummary">Mangas &amp; animés · Options</summary>
+      <label><input type="checkbox" name="original" checked>Privilégier l’original en cas de doute</label>
+      <label><input type="checkbox" name="hide">Masquer les histoires déjà lues ou vues</label>
+      <p>Pour découvrir une histoire, le manga passe en premier. La série doit être nettement mieux classée parmi les animés comparés. Décoche la préférence pour accepter une avance plus faible. Pour un film, l’écart doit être encore plus grand.</p>
+      <p>Seuls les récits terminés et vérifiés comptent pour le masquage entre supports. Les reprises et versions divergentes restent accessibles. Les options sont communes aux trois catalogues sur cet appareil.</p>
+    </details>
+    <div id="storyNotice" role="status"></div>
+  </section>
+
   <main class="main-wrap" id="mainContent">
     <div class="empty-state">
       <div class="emoji">⏳</div>
@@ -1926,6 +1985,7 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.min.js" integrity="sha384-UagCvVPT5XXA0Hx+nJYUAGBFseHT9zBgpJMSebsAxl9lciTwbT+39j5VfRjdP5Tp" crossorigin="anonymous"></script>
   <script src="./config.js"></script>
-  <script src="./app.js?v=exclusions-1"></script>
+  <script src="./stories.js?v=1"></script>
+  <script src="./app.js?v=stories-1"></script>
 </body>
 </html>
